@@ -1,0 +1,67 @@
+"""SQLite checkpoint plus atomic small deltas; replies follow durable commit."""
+
+import json
+import os
+import pickle
+import sqlite3
+
+from model import reset_state
+
+
+class Store:
+    def __init__(self, directory):
+        os.makedirs(directory, exist_ok=True)
+        self.db = sqlite3.connect(os.path.join(directory, "dispatch.sqlite3"),
+                                  check_same_thread=False)
+        self.db.execute("PRAGMA journal_mode=WAL")
+        self.db.execute("PRAGMA synchronous=FULL")
+        self.db.execute("CREATE TABLE IF NOT EXISTS state (id INTEGER PRIMARY KEY, body BLOB NOT NULL)")
+        self.db.execute("CREATE TABLE IF NOT EXISTS events (seq INTEGER PRIMARY KEY, body BLOB NOT NULL)")
+        row = self.db.execute("SELECT body FROM state WHERE id=1").fetchone()
+        if not row:
+            self.state = reset_state({"restaurants": [], "couriers": [],
+                                      "customers": [], "ops_token": "unconfigured"})
+            self.save(self.state)
+        else:
+            self.reload()
+
+    def reload(self):
+        row = self.db.execute("SELECT body FROM state WHERE id=1").fetchone()
+        state = pickle.loads(row[0]) if isinstance(row[0], bytes) else json.loads(row[0])
+        for (blob,) in self.db.execute("SELECT body FROM events ORDER BY seq"):
+            patch = pickle.loads(blob)
+            state["at"] = patch["at"]
+            state["next_id"] = patch["next_id"]
+            state["orders"].update(patch["orders"])
+            state["couriers"].update(patch["couriers"])
+            if patch["queues"] is not None:
+                state["queues"] = patch["queues"]
+            if patch["ledger_entry"] is not None:
+                state["ledger"].append(patch["ledger_entry"])
+            state["retry"].update(patch["retry"])
+        self.state = state
+
+    def save(self, state):
+        body = sqlite3.Binary(pickle.dumps(state, protocol=5))
+        with self.db:
+            self.db.execute("INSERT INTO state (id,body) VALUES (1,?) "
+                            "ON CONFLICT(id) DO UPDATE SET body=excluded.body", (body,))
+            self.db.execute("DELETE FROM events")
+        self.state = state
+
+    def save_delta(self, state, order_ids, courier_ids, queues_changed,
+                   ledger_entry, retry_id):
+        patch = {"at": state["at"], "next_id": state["next_id"],
+                 "orders": {ident: state["orders"][ident] for ident in order_ids},
+                 "couriers": {ident: state["couriers"][ident] for ident in courier_ids},
+                 "queues": state["queues"] if queues_changed else None,
+                 "ledger_entry": ledger_entry,
+                 "retry": {retry_id: state["retry"][retry_id]}}
+        try:
+            with self.db:
+                self.db.execute("INSERT INTO events (body) VALUES (?)",
+                                (sqlite3.Binary(pickle.dumps(patch, protocol=5)),))
+        except Exception:
+            self.reload()
+            raise
+        self.state = state
