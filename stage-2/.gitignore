@@ -1,0 +1,6 @@
+__pycache__/
+*.pyc
+.chrome-check/
+.edge-check/
+.chrome-cdp/
+/console-*.png

@@ -1,0 +1,25 @@
+# Dispatch Stage 2
+
+This folder is a complete service built from the frozen Stage 1 implementation.
+It adds courier capacities and routes, shared travel pay, historical reads, Stage 1
+state import, and a self-contained operations console. Stage 1 remains unchanged.
+
+`model.py` holds exact arithmetic and input validation. `policy.py` simulates stop
+plans and publishes dispatches and routes through one checked boundary. `service.py`
+handles caller permissions, request ordering, retries, state transitions, as-of
+reads and upgrades. `storage.py` writes full-sync SQLite WAL deltas before a reply.
+`server.py` handles HTTP and serves the separate, readable files in `static/`.
+
+The planning policy tries pickup and dropoff positions in each courier plan. It
+preserves the next stop of a courier already on its way, checks on-board and held
+capacity, and uses a bounded search that returns the best safe plan found.
+The courier's public route is projected from the plan's held orders at the
+publication boundary. Courier pay shares each completed leg among orders on board
+when that leg began.
+
+The console at `/console` reads `/summary`, `/couriers` and the first 50 `/orders`
+with the entered operations token. It sends no request to another host and retains
+the selected status filter on refresh. No day data appears before an authenticated
+open. Its rows use the exact field values returned by the API.
+
+See `RUN.md` for build, run, and verification commands.
