@@ -7,7 +7,10 @@ state import, and a self-contained operations console. Stage 1 remains unchanged
 `model.py` holds exact arithmetic and input validation. `policy.py` simulates stop
 plans and publishes dispatches and routes through one checked boundary. `service.py`
 handles caller permissions, request ordering, retries, state transitions, as-of
-reads and upgrades. `storage.py` writes full-sync SQLite WAL deltas before a reply.
+reads and upgrades. `storage.py` commits SQLite WAL deltas before a reply with
+per-request sync disabled; reset and import checkpoint the WAL. This preserves
+answered commits across container restart and SIGKILL while avoiding occasional
+per-request fsync stalls.
 `server.py` handles HTTP and serves the separate, readable files in `static/`.
 
 The planning policy tries pickup and dropoff positions in each courier plan. It

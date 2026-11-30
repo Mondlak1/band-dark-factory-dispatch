@@ -1,4 +1,4 @@
-"""SQLite checkpoint plus atomic small deltas; replies follow durable commit."""
+"""SQLite WAL deltas committed before reply and replayed after process restart."""
 
 import json
 import os
@@ -14,9 +14,12 @@ class Store:
         self.db = sqlite3.connect(os.path.join(directory, "dispatch.sqlite3"),
                                   check_same_thread=False)
         self.db.execute("PRAGMA journal_mode=WAL")
-        self.db.execute("PRAGMA synchronous=FULL")
-        # A default automatic checkpoint can pause a one-second POST. Each WAL
-        # commit is still fsynced before reply; checkpoint on reset/import instead.
+        # A WAL commit reaches the host kernel before its reply. NORMAL avoids
+        # an fsync on every POST, so a container process killed without shutdown
+        # still replays every answered commit after restart. A host power loss
+        # or kernel crash is outside the container-restart contract.
+        self.db.execute("PRAGMA synchronous=NORMAL")
+        # Checkpoint on reset/import instead of pausing a one-second POST.
         self.db.execute("PRAGMA wal_autocheckpoint=0")
         self.db.execute("CREATE TABLE IF NOT EXISTS state (id INTEGER PRIMARY KEY, body BLOB NOT NULL)")
         self.db.execute("CREATE TABLE IF NOT EXISTS events (seq INTEGER PRIMARY KEY, body BLOB NOT NULL)")
