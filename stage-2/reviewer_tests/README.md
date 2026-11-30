@@ -12,7 +12,7 @@ docker build -t dispatch-s2 ..
 docker run -d --name s2 --cpus 2 --memory 3g -e PORT=8080 -p 127.0.0.1:18081:8080 dispatch-s2
 BASE_URL=http://127.0.0.1:18081 KICKOFF=/mnt/c/BAND-Factory-20261124/kickoff \
   /root/band-harness-venv/bin/python -m pytest -q -p no:cacheprovider \
-  test_contract.py test_stage2.py test_days.py
+  test_contract.py test_stage2.py test_burst.py test_days.py
 ```
 
 - `test_contract.py`: the stage-1 contract with the stage-2 courier record. It covers:
@@ -26,6 +26,7 @@ BASE_URL=http://127.0.0.1:18081 KICKOFF=/mnt/c/BAND-Factory-20261124/kickoff \
   - GET /couriers in string id order, ops only;
   - routes in every response, route and courier-record consistency, report refusal order;
   - as_of: validation, path id checked before as_of, 404 before placement, past views, the lost-order cutoff.
+- `test_burst.py`: 50 concurrent orders, and 50 concurrent reports of one stop, for a single courier (capacity, routes, at-most-once).
 - `test_days.py`: generated stage-2 days played by `world.World`, with `audit` during and after,
   replays mid-day, and export / wipe / import twice mid-day.
 
