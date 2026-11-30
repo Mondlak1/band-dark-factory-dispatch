@@ -1,0 +1,10 @@
+[
+  {
+    "family": "threshold_sweep",
+    "constants": {"threshold_percent": 70, "late_limit": 1800}
+  },
+  {
+    "family": "planned_exchange",
+    "constants": {"move_budget": 32}
+  }
+]

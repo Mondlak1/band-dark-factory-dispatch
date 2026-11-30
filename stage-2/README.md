@@ -17,6 +17,12 @@ The planning policy tries pickup and dropoff positions in each courier plan. It
 preserves the next stop of a courier already on its way, checks on-board and held
 capacity, and uses a 5,000-evaluation cap plus a 0.12-second safety cutoff that
 returns the best safe plan found.
+After insertion, the service may move one still-undispatched planned order to
+another courier when the two plans gain more value together. This exchange checks
+at most 32 target placements with a separate 0.02-second safety cutoff and keeps
+the safe insertion if it finds no better valid plan. It never moves a dispatched
+order or an on-the-way courier's next stop. With fewer than two couriers it
+returns the insertion directly, avoiding search that cannot make an exchange.
 The courier's public route is projected from the plan's held orders at the
 publication boundary. Courier pay shares each completed leg among orders on board
 when that leg began.
@@ -30,3 +36,5 @@ readable time and money copies; details open inside each row. An order ID lookup
 outside the 50-row list reaches orders beyond that first page.
 
 See `RUN.md` for build, run, and verification commands.
+Timestamped Phase 2 diagnosis, tuning, and holdout records are in
+`experiments_v2/`.

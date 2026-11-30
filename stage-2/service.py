@@ -7,7 +7,9 @@ import json
 from urllib.parse import parse_qs, unquote
 
 from model import ApiError, fail, integer, location, named, nonempty, reset_state, split, travel, value
-from policy import choose, publish, stop_location
+from policy import exchange_strategy, publish, stop_location
+
+choose = exchange_strategy()
 
 EXPORT_KEYS = {"dispatch-stage-1-v1": b"dispatch-stage-1-export-v1",
                "dispatch-stage-2-v1": b"dispatch-stage-2-export-v1"}

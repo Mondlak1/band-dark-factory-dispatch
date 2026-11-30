@@ -183,3 +183,104 @@ def publish(state, at, reporting_cid=None):
         if new_route != before or cid == reporting_cid:
             routes.append({"courier_id": cid, "stops": new_route})
     return dispatched, routes
+
+def exchange_strategy(move_budget=32, wall_cutoff_seconds=0.02):
+    """Stage-1 exchange carried into stop-pair plans for unheld orders only.
+
+    A deterministic evaluated-move count is the normal bound. The clock is an
+    additional safety cutoff. The best valid insertion is always the fallback.
+    """
+    def select(state, order_id, at):
+        baseline = choose(state, order_id, at)
+        if len(state["couriers"]) < 2:
+            return baseline
+        deadline = time.perf_counter() + wall_cutoff_seconds
+        pickup = {"order_id": order_id, "action": "pickup"}
+        dropoff = {"order_id": order_id, "action": "dropoff"}
+        price = state["orders"][order_id]["price"]
+        best_gain = -1
+        if baseline is not None:
+            cid, p, d = baseline
+            original = state["queues"][cid]
+            candidate = original[:p] + [pickup] + original[p:]
+            candidate = candidate[:d] + [dropoff] + candidate[d:]
+            original_value = plan_value(state, cid, original, at)
+            candidate_value = plan_value(state, cid, candidate, at)
+            if original_value is not None and candidate_value is not None:
+                best_gain = candidate_value - original_value
+
+        new_restaurant = state["restaurants"][state["orders"][order_id]["restaurant_id"]]["location"]
+        source_ids = sorted(state["couriers"],
+                            key=lambda cid: (travel(state["couriers"][cid]["location"], new_restaurant), cid))[:8]
+        best = None
+        attempts = 0
+        for source in source_ids:
+            if time.perf_counter() >= deadline:
+                break
+            source_plan = state["queues"][source]
+            source_value = plan_value(state, source, source_plan, at)
+            if source_value is None:
+                continue
+            movable = sorted({stop["order_id"] for stop in source_plan
+                              if state["orders"][stop["order_id"]]["status"] == "placed"})
+            for old_id in movable:
+                old_pickup = {"order_id": old_id, "action": "pickup"}
+                old_dropoff = {"order_id": old_id, "action": "dropoff"}
+                base = [stop for stop in source_plan if stop["order_id"] != old_id]
+                first_source = 1 if state["couriers"][source]["route"] else 0
+                old_restaurant = state["restaurants"][state["orders"][old_id]["restaurant_id"]]["location"]
+                targets = sorted(state["couriers"],
+                                 key=lambda cid: (travel(state["couriers"][cid]["location"], old_restaurant), cid))[:16]
+                for p in range(first_source, len(base) + 1):
+                    for d in range(p + 1, len(base) + 2):
+                        if time.perf_counter() >= deadline:
+                            break
+                        inserted = base[:p] + [pickup] + base[p:]
+                        inserted = inserted[:d] + [dropoff] + inserted[d:]
+                        source_new_value = plan_value(state, source, inserted, at)
+                        if source_new_value is None:
+                            continue
+                        for target in targets:
+                            if target == source:
+                                continue
+                            if attempts >= move_budget or time.perf_counter() >= deadline:
+                                break
+                            target_plan = state["queues"][target]
+                            target_value = plan_value(state, target, target_plan, at)
+                            if target_value is None:
+                                continue
+                            first_target = 1 if state["couriers"][target]["route"] else 0
+                            for tp in range(first_target, len(target_plan) + 1):
+                                for td in range(tp + 1, len(target_plan) + 2):
+                                    if attempts >= move_budget or time.perf_counter() >= deadline:
+                                        break
+                                    attempts += 1
+                                    moved = target_plan[:tp] + [old_pickup] + target_plan[tp:]
+                                    moved = moved[:td] + [old_dropoff] + moved[td:]
+                                    moved_value = plan_value(state, target, moved, at)
+                                    if moved_value is None:
+                                        continue
+                                    gain = source_new_value + moved_value - source_value - target_value
+                                    if gain * 4 < price * 3 or gain <= best_gain:
+                                        continue
+                                    best_gain = gain
+                                    best = (source, p, d, base, target, moved)
+                                if attempts >= move_budget or time.perf_counter() >= deadline:
+                                    break
+                            if attempts >= move_budget or time.perf_counter() >= deadline:
+                                break
+                        if attempts >= move_budget or time.perf_counter() >= deadline:
+                            break
+                    if attempts >= move_budget or time.perf_counter() >= deadline:
+                        break
+                if attempts >= move_budget or time.perf_counter() >= deadline:
+                    break
+            if attempts >= move_budget or time.perf_counter() >= deadline:
+                break
+        if best is not None:
+            source, p, d, base, target, moved = best
+            state["queues"][source] = base
+            state["queues"][target] = moved
+            return source, p, d
+        return baseline
+    return select
