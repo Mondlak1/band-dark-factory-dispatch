@@ -1,5 +1,7 @@
 """Queue insertion policy. All estimates use the same integer travel arithmetic as the API."""
 
+import time
+
 from model import travel, value
 
 
@@ -55,6 +57,92 @@ def choose(state, order_id, at):
             if best is None or key < best[0]:
                 best = (key, courier_id, position)
     return None if best is None else (best[1], best[2])
+
+
+def _bounded_insertion(state, order_id, at, deadline):
+    """The starting policy's best insertion, with a hard time cutoff."""
+    best = None
+    price = state["orders"][order_id]["price"]
+    for courier_id in sorted(state["couriers"]):
+        if time.perf_counter() >= deadline:
+            break
+        queue = state["queues"][courier_id]
+        current = queue_value(state, courier_id, queue, at)
+        if current is None:
+            continue
+        for position in range(len(queue) + 1):
+            candidate = queue[:position] + [order_id] + queue[position:]
+            worth = queue_value(state, courier_id, candidate, at)
+            if worth is None:
+                continue
+            gain = worth - current
+            if gain * 4 < price * 3:
+                continue
+            key = (-gain, courier_id, position)
+            if best is None or key < best[0]:
+                best = (key, courier_id, position, gain)
+    return best
+
+
+def exchange_choose(state, order_id, at):
+    """Move one waiting order to another queue if it improves the new insertion.
+
+    The time budget bounds every search and returns the best safe plan found so far.
+    Only not-yet-dispatched orders occur in queues, so an exchange changes no
+    published courier or order assignment.
+    """
+    deadline = time.perf_counter() + 0.012
+    baseline = _bounded_insertion(state, order_id, at, deadline)
+    best_gain = baseline[3] if baseline else -1
+    best_swap = None
+    restaurant = state["restaurants"][state["orders"][order_id]["restaurant_id"]]["location"]
+    near = sorted(state["couriers"], key=lambda cid: (
+        _free(state, cid, at)[0] + travel(_free(state, cid, at)[1], restaurant), cid))[:8]
+    for source in near:
+        if time.perf_counter() >= deadline:
+            break
+        original = state["queues"][source]
+        if not original:
+            continue
+        source_worth = queue_value(state, source, original, at)
+        if source_worth is None:
+            continue
+        for old_id in original:
+            if time.perf_counter() >= deadline:
+                break
+            without = [oid for oid in original if oid != old_id]
+            for new_pos in range(len(without) + 1):
+                new_queue = without[:new_pos] + [order_id] + without[new_pos:]
+                new_worth = queue_value(state, source, new_queue, at)
+                if new_worth is None:
+                    continue
+                for target in sorted(state["couriers"]):
+                    if time.perf_counter() >= deadline:
+                        break
+                    if target == source:
+                        continue
+                    target_queue = state["queues"][target]
+                    target_worth = queue_value(state, target, target_queue, at)
+                    if target_worth is None:
+                        continue
+                    for old_pos in range(len(target_queue) + 1):
+                        moved = target_queue[:old_pos] + [old_id] + target_queue[old_pos:]
+                        moved_worth = queue_value(state, target, moved, at)
+                        if moved_worth is None:
+                            continue
+                        gain = new_worth + moved_worth - source_worth - target_worth
+                        if gain * 4 < state["orders"][order_id]["price"] * 3:
+                            continue
+                        key = (-gain, source, new_pos, target, old_pos)
+                        if gain > best_gain or (gain == best_gain and best_swap and key < best_swap[0]):
+                            best_gain = gain
+                            best_swap = (key, source, new_pos, target, old_pos, old_id)
+    if best_swap is None:
+        return None if baseline is None else (baseline[1], baseline[2])
+    _, source, new_pos, target, old_pos, old_id = best_swap
+    state["queues"][source].remove(old_id)
+    state["queues"][target].insert(old_pos, old_id)
+    return source, new_pos
 
 
 def dispatch(state, at):

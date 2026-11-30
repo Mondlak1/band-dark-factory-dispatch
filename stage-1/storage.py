@@ -15,6 +15,9 @@ class Store:
                                   check_same_thread=False)
         self.db.execute("PRAGMA journal_mode=WAL")
         self.db.execute("PRAGMA synchronous=FULL")
+        # A default automatic checkpoint can pause a one-second POST. Each WAL
+        # commit is still fsynced before reply; checkpoint on reset/import instead.
+        self.db.execute("PRAGMA wal_autocheckpoint=0")
         self.db.execute("CREATE TABLE IF NOT EXISTS state (id INTEGER PRIMARY KEY, body BLOB NOT NULL)")
         self.db.execute("CREATE TABLE IF NOT EXISTS events (seq INTEGER PRIMARY KEY, body BLOB NOT NULL)")
         row = self.db.execute("SELECT body FROM state WHERE id=1").fetchone()
@@ -47,6 +50,7 @@ class Store:
             self.db.execute("INSERT INTO state (id,body) VALUES (1,?) "
                             "ON CONFLICT(id) DO UPDATE SET body=excluded.body", (body,))
             self.db.execute("DELETE FROM events")
+        self.db.execute("PRAGMA wal_checkpoint(TRUNCATE)")
         self.state = state
 
     def save_delta(self, state, order_ids, courier_ids, queues_changed,

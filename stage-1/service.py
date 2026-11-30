@@ -7,7 +7,7 @@ import json
 from urllib.parse import parse_qs, unquote
 
 from model import ApiError, fail, integer, location, named, nonempty, reset_state, split, value
-from policy import choose, dispatch
+from policy import exchange_choose as choose, dispatch
 
 EXPORT_KEY = b"dispatch-stage-1-export-v1"
 STATUSES = {"placed", "dispatched", "picked_up", "delivered"}
