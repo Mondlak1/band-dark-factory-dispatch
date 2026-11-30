@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>Dispatch operations</title>
+  <link rel="stylesheet" href="/static/console.css">
+  <script src="/static/console.js" defer></script>
+</head>
+<body>
+  <main class="console">
+    <header class="page-header">
+      <p class="eyebrow">DISPATCH / OPERATIONS</p>
+      <h1>Today’s dispatch</h1>
+      <p class="intro">Enter the operations token, then open the day. Refresh reads the latest state without changing your order filter.</p>
+    </header>
+
+    <section class="access" aria-labelledby="access-title">
+      <h2 id="access-title">Open the day</h2>
+      <div class="access-controls">
+        <label for="console-token">Operations token</label>
+        <input id="console-token" data-testid="console-token" type="text"
+               autocomplete="off" spellcheck="false" placeholder="Paste the operations token">
+        <div class="buttons">
+          <button id="console-open" data-testid="console-open" type="button">Open day</button>
+          <button id="console-refresh" data-testid="console-refresh" type="button" disabled>Refresh</button>
+        </div>
+      </div>
+      <p id="console-error" data-testid="console-error" class="error" role="alert" hidden></p>
+      <p id="console-status" class="status" role="status" aria-live="polite">No day is open.</p>
+      <p id="last-updated" class="last-updated" hidden></p>
+    </section>
+
+    <section class="filter" aria-labelledby="filter-title">
+      <div>
+        <h2 id="filter-title">Orders</h2>
+        <p class="section-note">Filter the first 50 matching orders.</p>
+      </div>
+      <label for="orders-status">Status</label>
+      <select id="orders-status" data-testid="orders-status" disabled>
+        <option value="">Every order</option>
+        <option value="placed">Placed</option>
+        <option value="dispatched">Dispatched</option>
+        <option value="picked_up">Picked up</option>
+        <option value="delivered">Delivered</option>
+      </select>
+    </section>
+
+    <div id="day" hidden>
+      <section class="summary" aria-labelledby="summary-title">
+        <div class="section-heading">
+          <h2 id="summary-title">Day summary</h2>
+          <p class="section-note">Exact service values, in seconds and agorot.</p>
+        </div>
+        <div class="summary-grid">
+          <div class="metric"><span>As of second</span><strong data-testid="summary-at"></strong><span id="summary-at-readable" class="readable"></span></div>
+          <div class="metric"><span>Accepted</span><strong data-testid="summary-accepted"></strong></div>
+          <div class="metric"><span>Delivered</span><strong data-testid="summary-delivered"></strong></div>
+          <div class="metric"><span>Day value</span><strong data-testid="summary-value"></strong><span id="summary-value-readable" class="readable"></span></div>
+        </div>
+      </section>
+
+      <section class="courier-section" aria-labelledby="courier-title">
+        <div class="section-heading">
+          <h2 id="courier-title">Couriers</h2>
+          <p class="section-note">Current load and next stops</p>
+        </div>
+        <p id="couriers-empty" class="empty" hidden>No couriers are registered.</p>
+        <div id="couriers" data-testid="couriers" class="rows"></div>
+      </section>
+
+      <section class="order-section" aria-labelledby="order-title">
+        <div class="section-heading">
+          <h2 id="order-title">Order list</h2>
+          <p class="section-note">First 50 in placement order</p>
+        </div>
+        <p id="orders-empty" class="empty" hidden>No orders match this filter.</p>
+        <div id="orders" data-testid="orders" class="rows"></div>
+        <p id="orders-more" class="more" hidden>More orders are available through the API.</p>
+        <div class="lookup" aria-labelledby="lookup-title">
+          <h3 id="lookup-title">Find any order</h3>
+          <p class="section-note">Use an order ID to open an order beyond the first 50.</p>
+          <div class="lookup-controls">
+            <label for="order-lookup">Order ID</label>
+            <input id="order-lookup" type="text" autocomplete="off" spellcheck="false" placeholder="For example, o00000051">
+            <button id="lookup-open" type="button">Find order</button>
+          </div>
+          <p id="lookup-error" class="error" role="alert" hidden></p>
+          <div id="lookup-result" aria-live="polite"></div>
+        </div>
+      </section>
+    </div>
+  </main>
+</body>
+</html>

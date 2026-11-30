@@ -1,0 +1,32 @@
+# Run Dispatch Stage 3
+
+Build and start from this folder:
+
+```sh
+docker build -t dispatch-stage-3 .
+docker run --rm -p 8000:8000 -e PORT=8000 -v dispatch-stage-3-data:/data dispatch-stage-3
+```
+
+`GET /health` returns 200 when ready. The console is at
+`http://localhost:8000/console`. Runtime outbound networking is unnecessary.
+Mount `/data` to retain state and completed responses across container restarts.
+
+From Ubuntu WSL, run focused checks and generated Stage 3 scenarios:
+
+```sh
+/root/band-harness-venv/bin/python verify_core.py
+/root/band-harness-venv/bin/python verify_stage3.py
+/root/band-harness-venv/bin/python verify_generated.py /mnt/c/BAND-Factory-20261124/kickoff
+python verify_http_docker.py /mnt/c/BAND-Factory-20261124/kickoff dispatch-stage-3 19 5000 200 5
+```
+
+Run the official isolated sample from the kickoff folder, one check at a time:
+
+```sh
+cd /mnt/c/BAND-Factory-20261124/kickoff
+/root/band-harness-venv/bin/python -m harness run --track dispatch \
+  --repo /mnt/c/BAND-Factory-20261124/result-v8 --stage 3 --mode isolated
+```
+
+The sample is a partial contract check. The generated-day runner audits routes,
+capacity, ledger, ETA and summary against the published world model.

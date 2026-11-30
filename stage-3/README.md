@@ -1,0 +1,30 @@
+# Dispatch Stage 3
+
+This folder is a complete HTTP service copied from frozen Stage 2. It keeps
+capacities, routes, shared travel pay, historical reads, imports and the
+operations console, and adds traffic, courier shifts, scheduled orders, late
+reports and delivery estimates.
+
+`model.py` validates exact integer inputs and supplies traffic-aware travel.
+`policy.py` plans stops and checks capacity, shift and route invariants at one
+dispatch-and-route publication boundary. `service.py` handles permissions,
+request order, idempotency, state transitions, ETA, historical reads and
+earlier-stage upgrades. `storage.py` commits SQLite WAL deltas before replies;
+answered commits survive process or container restart, including SIGKILL.
+`server.py` handles HTTP and serves the separate static console files.
+
+The Phase 1 policy searches stop-pair insertions with a deterministic
+5,000-evaluation cap and a 0.12-second safety cutoff that keeps the best safe
+answer found. The carried Stage 2 exchange was revalidated on Stage 3 days and
+left inactive for Phase 1 because it lost value on small, scarce and maximum
+cases. Travel uses the rate at departure, and dispatches respect shifts and the
+1,800-second scheduled-order window. A report whose
+event time precedes the global accepted time can still be accepted; any new
+dispatch in its response uses the global time.
+
+The console at `/console` reads only same-host API endpoints with the entered
+ops token. It shows exact contractual values alongside readable copies, has
+auto-refresh, status filtering, row details and order lookup beyond the first
+50. Courier rows include each shift.
+
+See [RUN.md](RUN.md) for build, run and verification commands.
