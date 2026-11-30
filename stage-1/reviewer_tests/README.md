@@ -41,3 +41,14 @@ KICKOFF=... python docker_checks.py <stage-dir> score SEED:ORDERS:COURIERS ...  
 ```
 
 Set `IMAGE=<tag>` to reuse a built image. Every container runs with `--cpus 2 --memory 3g`.
+
+## Phase-2 probes
+
+```sh
+KICKOFF=... python phase2_probes.py <url> burst          # 5000/200 day to the dinner peak, then 3 bursts of 50 concurrent POST /orders, 1 s client timeout
+KICKOFF=... python phase2_probes.py <url> plain31        # 800/30 seed 31 without kills: compare with `docker_checks.py restart` value
+KICKOFF=... python phase2_probes.py <url> xfer21 [--xfer] # same day with/without export/wipe/import mid-day: values must match
+KICKOFF=... python phase2_probes.py <url> export         # GET /_test/export timings at 5000/200
+KICKOFF=... python cutoff_probe.py <stage-1 dir> <secs>  # in-process day with the exchange wall cutoff forced (0 = refuse-all safe fallback)
+```
+Use a fresh service per probe.
