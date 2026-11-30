@@ -52,9 +52,11 @@ with tempfile.TemporaryDirectory() as directory:
             played = world.World(day, client)
             played.play()
             world.audit(played)
+            wal = pathlib.Path(directory) / "dispatch.sqlite3-wal"
             print(json.dumps({"seed": seed, "orders": count, "couriers": couriers,
                               "value": played.result.value, "accepted": len(played.result.orders),
                               "refused": played.result.refused, "calls": client.calls,
+                              "wal_bytes": wal.stat().st_size if wal.exists() else 0,
                               "slowest_seconds": round(client.slowest, 4),
                               "elapsed_seconds": round(time.perf_counter()-began, 2)}))
         finally:

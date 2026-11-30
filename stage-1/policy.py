@@ -59,9 +59,10 @@ def choose(state, order_id, at):
     return None if best is None else (best[1], best[2])
 
 
-def _bounded_insertion(state, order_id, at, deadline):
-    """The starting policy's best insertion, with a hard time cutoff."""
+def _bounded_insertion(state, order_id, at, deadline, max_insertions=2000):
+    """The starting policy's best insertion, with count and time cutoffs."""
     best = None
+    attempts = 0
     price = state["orders"][order_id]["price"]
     for courier_id in sorted(state["couriers"]):
         if time.perf_counter() >= deadline:
@@ -71,6 +72,9 @@ def _bounded_insertion(state, order_id, at, deadline):
         if current is None:
             continue
         for position in range(len(queue) + 1):
+            if attempts >= max_insertions or time.perf_counter() >= deadline:
+                return best
+            attempts += 1
             candidate = queue[:position] + [order_id] + queue[position:]
             worth = queue_value(state, courier_id, candidate, at)
             if worth is None:
@@ -84,22 +88,26 @@ def _bounded_insertion(state, order_id, at, deadline):
     return best
 
 
-def exchange_choose(state, order_id, at):
+def exchange_choose(state, order_id, at, max_moves=128, target_near=True,
+                    wall_cutoff_seconds=0.1):
     """Move one waiting order to another queue if it improves the new insertion.
 
-    The time budget bounds every search and returns the best safe plan found so far.
+    A fixed number of evaluated moves normally stops the search. The wall-clock
+    cutoff is a safety limit and returns the best safe plan found so far.
     Only not-yet-dispatched orders occur in queues, so an exchange changes no
     published courier or order assignment.
     """
-    deadline = time.perf_counter() + 0.012
+    deadline = time.perf_counter() + wall_cutoff_seconds
     baseline = _bounded_insertion(state, order_id, at, deadline)
     best_gain = baseline[3] if baseline else -1
     best_swap = None
     restaurant = state["restaurants"][state["orders"][order_id]["restaurant_id"]]["location"]
-    near = sorted(state["couriers"], key=lambda cid: (
-        _free(state, cid, at)[0] + travel(_free(state, cid, at)[1], restaurant), cid))[:8]
+    free = {cid: _free(state, cid, at) for cid in state["couriers"]}
+    near = sorted(free, key=lambda cid: (
+        free[cid][0] + travel(free[cid][1], restaurant), cid))[:8]
+    attempts = 0
     for source in near:
-        if time.perf_counter() >= deadline:
+        if attempts >= max_moves or time.perf_counter() >= deadline:
             break
         original = state["queues"][source]
         if not original:
@@ -108,16 +116,21 @@ def exchange_choose(state, order_id, at):
         if source_worth is None:
             continue
         for old_id in original:
-            if time.perf_counter() >= deadline:
+            if attempts >= max_moves or time.perf_counter() >= deadline:
                 break
             without = [oid for oid in original if oid != old_id]
+            old_order = state["orders"][old_id]
+            old_restaurant = state["restaurants"][old_order["restaurant_id"]]["location"]
+            targets = (sorted(free, key=lambda cid: (
+                free[cid][0] + travel(free[cid][1], old_restaurant), cid))
+                       if target_near else sorted(free))
             for new_pos in range(len(without) + 1):
                 new_queue = without[:new_pos] + [order_id] + without[new_pos:]
                 new_worth = queue_value(state, source, new_queue, at)
                 if new_worth is None:
                     continue
-                for target in sorted(state["couriers"]):
-                    if time.perf_counter() >= deadline:
+                for target in targets:
+                    if attempts >= max_moves or time.perf_counter() >= deadline:
                         break
                     if target == source:
                         continue
@@ -126,6 +139,9 @@ def exchange_choose(state, order_id, at):
                     if target_worth is None:
                         continue
                     for old_pos in range(len(target_queue) + 1):
+                        if attempts >= max_moves or time.perf_counter() >= deadline:
+                            break
+                        attempts += 1
                         moved = target_queue[:old_pos] + [old_id] + target_queue[old_pos:]
                         moved_worth = queue_value(state, target, moved, at)
                         if moved_worth is None:

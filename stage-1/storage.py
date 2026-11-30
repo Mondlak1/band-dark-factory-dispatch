@@ -37,12 +37,15 @@ class Store:
             state["next_id"] = patch["next_id"]
             state["orders"].update(patch["orders"])
             state["couriers"].update(patch["couriers"])
-            if patch["queues"] is not None:
+            if patch.get("queues") is not None:
                 state["queues"] = patch["queues"]
+            if patch.get("queue_updates") is not None:
+                state["queues"].update(patch["queue_updates"])
             if patch["ledger_entry"] is not None:
                 state["ledger"].append(patch["ledger_entry"])
             state["retry"].update(patch["retry"])
         self.state = state
+        self.persisted_queues = {cid: tuple(queue) for cid, queue in state["queues"].items()}
 
     def save(self, state):
         body = sqlite3.Binary(pickle.dumps(state, protocol=5))
@@ -52,13 +55,17 @@ class Store:
             self.db.execute("DELETE FROM events")
         self.db.execute("PRAGMA wal_checkpoint(TRUNCATE)")
         self.state = state
+        self.persisted_queues = {cid: tuple(queue) for cid, queue in state["queues"].items()}
 
     def save_delta(self, state, order_ids, courier_ids, queues_changed,
                    ledger_entry, retry_id):
+        queue_updates = ({cid: queue for cid, queue in state["queues"].items()
+                          if tuple(queue) != self.persisted_queues.get(cid)}
+                         if queues_changed else None)
         patch = {"at": state["at"], "next_id": state["next_id"],
                  "orders": {ident: state["orders"][ident] for ident in order_ids},
                  "couriers": {ident: state["couriers"][ident] for ident in courier_ids},
-                 "queues": state["queues"] if queues_changed else None,
+                 "queue_updates": queue_updates,
                  "ledger_entry": ledger_entry,
                  "retry": {retry_id: state["retry"][retry_id]}}
         try:
@@ -69,3 +76,6 @@ class Store:
             self.reload()
             raise
         self.state = state
+        if queue_updates is not None:
+            self.persisted_queues.update({cid: tuple(queue)
+                                          for cid, queue in queue_updates.items()})

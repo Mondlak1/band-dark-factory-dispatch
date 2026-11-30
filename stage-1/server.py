@@ -1,5 +1,6 @@
 """Small threaded HTTP adapter; decision logic lives in service.py."""
 
+import gc
 import json
 import os
 import socket
@@ -12,6 +13,9 @@ from service import Service, error_response
 from storage import Store
 
 LOCK = threading.RLock()
+# State and request data are acyclic. Keep collection outside the one-second
+# request path; reset and import have their own ten-second timeout.
+gc.disable()
 APP = Service(Store(os.environ.get("DATA_DIR", "/data")))
 
 
@@ -42,6 +46,8 @@ class Handler(BaseHTTPRequestHandler):
                 status, body = APP.handle(method, url.path, url.query,
                                           self.headers.get("Authorization"), raw,
                                           self.headers.get("Idempotency-Key"))
+                if status == 204 and url.path in ("/_test/reset", "/_test/import"):
+                    gc.collect()
         except ApiError as exc:
             status, body = error_response(exc)
         except Exception:
