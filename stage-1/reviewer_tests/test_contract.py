@@ -427,6 +427,22 @@ def test_keys_are_scoped_to_caller(t):
     assert t.tick(100, key="shared").status_code == 200
 
 
+def test_keys_scoped_to_caller_even_when_ids_contain_separators(api):
+    """§10: keys are scoped to the caller. Caller `u1` with key `x:k` and caller `u1:x` with
+    key `k` must not share a slot (and §5: one customer never sees another's order)."""
+    body = town()
+    body["customers"] = [{"customer_id": "u1", "token": "ta"},
+                         {"customer_id": "u1:x", "token": "tb"}]
+    assert api.reset(body).status_code == 204
+    a = api.order(10, token="ta", key="x:k")
+    b = api.order(10, token="tb", key="k")
+    assert a.status_code == 201
+    assert b.status_code in (201, 409), b.text
+    if b.status_code == 201:
+        assert b.json()["order"]["customer_id"] == "u1:x", b.text
+        assert b.json()["order"]["order_id"] != a.json()["order"]["order_id"]
+
+
 def test_replay_does_not_duplicate_dispatch_or_ledger(t, dispatched):
     o, cid, at = dispatched(at=100)
     oid = o["order_id"]
