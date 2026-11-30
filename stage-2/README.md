@@ -12,7 +12,8 @@ reads and upgrades. `storage.py` writes full-sync SQLite WAL deltas before a rep
 
 The planning policy tries pickup and dropoff positions in each courier plan. It
 preserves the next stop of a courier already on its way, checks on-board and held
-capacity, and uses a bounded search that returns the best safe plan found.
+capacity, and uses a 5,000-evaluation cap plus a 0.12-second safety cutoff that
+returns the best safe plan found.
 The courier's public route is projected from the plan's held orders at the
 publication boundary. Courier pay shares each completed leg among orders on board
 when that leg began.
@@ -20,6 +21,9 @@ when that leg began.
 The console at `/console` reads `/summary`, `/couriers` and the first 50 `/orders`
 with the entered operations token. It sends no request to another host and retains
 the selected status filter on refresh. No day data appears before an authenticated
-open. Its rows use the exact field values returned by the API.
+open. It refreshes automatically every 15 seconds and shows when it last read the
+day. Its rows use the exact field values returned by the API, with separate
+readable time and money copies; details open inside each row. An order ID lookup
+outside the 50-row list reaches orders beyond that first page.
 
 See `RUN.md` for build, run, and verification commands.

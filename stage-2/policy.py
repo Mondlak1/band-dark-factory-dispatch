@@ -67,7 +67,7 @@ def plan_value(state, courier_id, plan, now):
     return total if not onboard and picked == dropped else None
 
 
-def choose(state, order_id, at, max_evaluations=3000, wall_cutoff_seconds=0.12):
+def choose(state, order_id, at, max_evaluations=5000, wall_cutoff_seconds=0.12):
     """Find the greatest safe marginal-value pair insertion in all courier plans."""
     deadline = time.perf_counter() + wall_cutoff_seconds
     price = state["orders"][order_id]["price"]

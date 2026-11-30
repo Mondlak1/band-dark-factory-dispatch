@@ -29,6 +29,7 @@
       </div>
       <p id="console-error" data-testid="console-error" class="error" role="alert" hidden></p>
       <p id="console-status" class="status" role="status" aria-live="polite">No day is open.</p>
+      <p id="last-updated" class="last-updated" hidden></p>
     </section>
 
     <section class="filter" aria-labelledby="filter-title">
@@ -53,10 +54,10 @@
           <p class="section-note">Exact service values, in seconds and agorot.</p>
         </div>
         <div class="summary-grid">
-          <div class="metric"><span>As of second</span><strong data-testid="summary-at"></strong></div>
+          <div class="metric"><span>As of second</span><strong data-testid="summary-at"></strong><span id="summary-at-readable" class="readable"></span></div>
           <div class="metric"><span>Accepted</span><strong data-testid="summary-accepted"></strong></div>
           <div class="metric"><span>Delivered</span><strong data-testid="summary-delivered"></strong></div>
-          <div class="metric"><span>Day value</span><strong data-testid="summary-value"></strong></div>
+          <div class="metric"><span>Day value</span><strong data-testid="summary-value"></strong><span id="summary-value-readable" class="readable"></span></div>
         </div>
       </section>
 
@@ -77,6 +78,17 @@
         <p id="orders-empty" class="empty" hidden>No orders match this filter.</p>
         <div id="orders" data-testid="orders" class="rows"></div>
         <p id="orders-more" class="more" hidden>More orders are available through the API.</p>
+        <div class="lookup" aria-labelledby="lookup-title">
+          <h3 id="lookup-title">Find any order</h3>
+          <p class="section-note">Use an order ID to open an order beyond the first 50.</p>
+          <div class="lookup-controls">
+            <label for="order-lookup">Order ID</label>
+            <input id="order-lookup" type="text" autocomplete="off" spellcheck="false" placeholder="For example, o00000051">
+            <button id="lookup-open" type="button">Find order</button>
+          </div>
+          <p id="lookup-error" class="error" role="alert" hidden></p>
+          <div id="lookup-result" aria-live="polite"></div>
+        </div>
       </section>
     </div>
   </main>

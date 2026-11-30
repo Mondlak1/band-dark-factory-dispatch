@@ -1,6 +1,6 @@
 """Run one generated day over HTTP in a fresh 2 CPU / 3 GiB container.
 
-Usage: python verify_http_docker.py /path/to/kickoff image seed orders couriers
+Usage: python verify_http_docker.py /path/to/kickoff image seed orders couriers [export-samples]
 """
 
 import json
@@ -27,6 +27,7 @@ with socket.socket() as sock:
 
 image = sys.argv[2]
 seed, count, couriers = map(int, sys.argv[3:6])
+export_samples = int(sys.argv[6]) if len(sys.argv) > 6 else 0
 name = "dispatch-http-" + uuid.uuid4().hex[:12]
 with tempfile.TemporaryDirectory() as directory:
     docker("run", "-d", "--name", name, "--cpus=2", "--memory=3g",
@@ -59,6 +60,19 @@ with tempfile.TemporaryDirectory() as directory:
                               "wal_bytes": wal.stat().st_size if wal.exists() else 0,
                               "slowest_seconds": round(client.slowest, 4),
                               "elapsed_seconds": round(time.perf_counter()-began, 2)}))
+            if export_samples:
+                samples = []
+                sizes = []
+                for _ in range(export_samples):
+                    export_started = time.perf_counter()
+                    with urllib.request.urlopen(url + "/_test/export", timeout=10) as response:
+                        body = response.read()
+                        assert response.status == 200
+                    samples.append(round(time.perf_counter() - export_started, 4))
+                    sizes.append(len(body))
+                print(json.dumps({"export_samples": samples,
+                                  "export_bytes": sizes[0],
+                                  "max_export_seconds": max(samples)}), flush=True)
         finally:
             client.close()
     finally:

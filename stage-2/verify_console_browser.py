@@ -46,8 +46,8 @@ class Page:
             raise AssertionError(result["exceptionDetails"])
         return result["result"].get("value")
 
-    def until(self, expression):
-        for _ in range(60):
+    def until(self, expression, attempts=60):
+        for _ in range(attempts):
             if self.evaluate(expression):
                 return
             time.sleep(0.1)
@@ -86,8 +86,15 @@ try:
     page.until("!document.querySelector('#day').hidden")
     assert page.evaluate("document.querySelector('[data-testid=console-error]').hidden")
     assert page.evaluate("document.querySelector('[data-testid=summary-accepted]').textContent") == "3"
+    assert page.evaluate("document.querySelector('#summary-at-readable').textContent") == "00:01:40"
+    assert page.evaluate("document.querySelector('#summary-value-readable').textContent") == "₪0.00"
+    assert page.evaluate("document.querySelector('#last-updated').hidden") is False
     assert page.evaluate("document.querySelectorAll('[data-testid=couriers] > *').length") == 2
     assert page.evaluate("document.querySelectorAll('[data-testid=orders] > *').length") == 3
+    page.evaluate("document.querySelector('[data-testid=courier-c1] details summary').click()")
+    assert page.evaluate("document.querySelector('[data-testid=courier-c1] details').open")
+    page.evaluate("document.querySelector('[data-testid=order-o00000001] details summary').click()")
+    assert page.evaluate("document.querySelector('[data-testid=order-o00000001] details').open")
 
     page.evaluate("(() => { let s=document.querySelector('[data-testid=orders-status]'); s.value='delivered'; s.dispatchEvent(new Event('change',{bubbles:true})) })()")
     page.until("document.querySelector('#orders-empty').hidden === false")
@@ -112,6 +119,32 @@ try:
         print(json.dumps({"width": width, "scroll_width": metrics["scroll"],
                           "screenshot": str(path), "bytes": len(png)}), flush=True)
 
+    tick = requests.post(BASE + "/ticks", json={"at": 200},
+                         headers={"Authorization": "Bearer operations-token",
+                                  "Idempotency-Key": "console-auto-refresh"}, timeout=1)
+    assert tick.status_code == 200, tick.text
+    page.until("document.querySelector('[data-testid=summary-at]').textContent === '200'", attempts=200)
+
+    many_seed = dict(seed, couriers=[{"courier_id": f"c{i}",
+                                     "location": {"x": 10, "y": 10}, "token": f"courier-{i}"}
+                                    for i in range(55)])
+    assert requests.post(BASE + "/_test/reset", json=many_seed, timeout=10).status_code == 204
+    last_id = None
+    for index in range(55):
+        answer = requests.post(BASE + "/orders", json={"restaurant_id": "r1",
+                               "dropoff": {"x": 11, "y": 10}, "price": 8400, "at": 100},
+                               headers={"Authorization": "Bearer customer-one",
+                                        "Idempotency-Key": f"many-{index}"}, timeout=1)
+        assert answer.status_code == 201, (index, answer.text)
+        last_id = answer.json()["order"]["order_id"]
+    page.evaluate("document.querySelector('[data-testid=console-refresh]').click()")
+    page.until("document.querySelector('[data-testid=summary-accepted]').textContent === '55'")
+    assert page.evaluate("document.querySelectorAll('[data-testid=orders] > *').length") == 50
+    assert page.evaluate("document.querySelector('#orders-more').hidden") is False
+    page.evaluate("document.querySelector('#order-lookup').value = '" + last_id + "'; document.querySelector('#lookup-open').click()")
+    page.until("document.querySelector('#lookup-result').textContent.includes('" + last_id + "')")
+    assert page.evaluate("document.querySelector('#lookup-result details').open")
+
     page.call("Network.enable")
     page.call("Network.emulateNetworkConditions", offline=True, latency=0,
               downloadThroughput=0, uploadThroughput=0)
@@ -119,6 +152,8 @@ try:
     page.until("document.querySelector('#console-status').textContent.startsWith('Could not read')")
     assert page.evaluate("document.querySelector('[data-testid=console-error]').hidden")
     print(json.dumps({"auth_error": "pass", "filter_refresh": "pass",
+                      "details": "pass", "lookup_beyond_50": last_id,
+                      "automatic_refresh": "pass", "readable_copies": "pass",
                       "network_error": "pass", "overflow": "none"}))
 finally:
     page.close()

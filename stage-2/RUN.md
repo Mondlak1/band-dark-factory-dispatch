@@ -19,7 +19,7 @@ Run the focused core and upgrade checks from this folder in Ubuntu WSL:
 /root/band-harness-venv/bin/python verify_history.py
 /root/band-harness-venv/bin/python verify_scenarios.py /mnt/c/BAND-Factory-20261124/kickoff
 python verify_docker.py dispatch-stage-2
-python verify_http_docker.py /mnt/c/BAND-Factory-20261124/kickoff dispatch-stage-2 19 5000 200
+python verify_http_docker.py /mnt/c/BAND-Factory-20261124/kickoff dispatch-stage-2 19 5000 200 5
 ```
 
 Run the official isolated sample from the kickoff folder, one check at a time:
@@ -36,3 +36,5 @@ screens at 390, 820 and 1440 pixels wide.
 `verify_console_browser.py` exercises those widths with a local Chrome DevTools
 session and saves screenshots under `screenshots/`; its header gives the local
 browser setup. It also checks authentication, filtering, refresh and network errors.
+The optional last argument to `verify_http_docker.py` samples full-volume export
+latency that many times after the audited day.

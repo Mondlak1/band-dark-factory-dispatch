@@ -92,6 +92,15 @@ class Service:
     def __init__(self, store):
         self.store = store
 
+    def export_json(self):
+        """Serialize one immutable HTTP snapshot and sign those exact state bytes."""
+        canonical = json.dumps(self.store.state, sort_keys=True, separators=(",", ":"),
+                               ensure_ascii=False).encode("utf-8")
+        signature = hmac.new(EXPORT_KEYS[EXPORT_FORMAT], canonical,
+                             hashlib.sha256).hexdigest().encode("ascii")
+        return (b'{"format":"dispatch-stage-2-v1","state":' + canonical +
+                b',"signature":"' + signature + b'"}')
+
     def _actor(self, state, token):
         if token == state["seed"]["ops_token"]:
             return "ops", "ops"
@@ -146,11 +155,7 @@ class Service:
         if method == "GET" and path == "/health":
             return 200, {"status": "ok"}
         if path == "/_test/export" and method == "GET":
-            payload = copy.deepcopy(state)
-            canonical = json.dumps(payload, sort_keys=True, separators=(",", ":"), ensure_ascii=False)
-            signature = hmac.new(EXPORT_KEYS[EXPORT_FORMAT], canonical.encode(),
-                                 hashlib.sha256).hexdigest()
-            return 200, {"format": EXPORT_FORMAT, "state": payload, "signature": signature}
+            return 200, json.loads(self.export_json())
         if path == "/_test/reset" and method == "POST":
             body = self._parse(raw)
             new_state = reset_state(body)

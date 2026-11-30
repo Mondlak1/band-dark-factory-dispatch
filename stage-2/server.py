@@ -52,6 +52,7 @@ class Handler(BaseHTTPRequestHandler):
         self.handle_request("POST")
 
     def handle_request(self, method):
+        raw_json = None
         try:
             try:
                 size = int(self.headers.get("Content-Length", "0"))
@@ -62,9 +63,13 @@ class Handler(BaseHTTPRequestHandler):
             raw = self.rfile.read(size) if method == "POST" else b""
             url = urlsplit(self.path)
             with LOCK:
-                status, body = APP.handle(method, url.path, url.query,
-                                          self.headers.get("Authorization"), raw,
-                                          self.headers.get("Idempotency-Key"))
+                if method == "GET" and url.path == "/_test/export":
+                    status, body = 200, None
+                    raw_json = APP.export_json()
+                else:
+                    status, body = APP.handle(method, url.path, url.query,
+                                              self.headers.get("Authorization"), raw,
+                                              self.headers.get("Idempotency-Key"))
                 if status == 204 and url.path in ("/_test/reset", "/_test/import"):
                     gc.collect()
         except ApiError as exc:
@@ -72,7 +77,8 @@ class Handler(BaseHTTPRequestHandler):
         except Exception:
             self.log_exception()
             status, body = 500, {"error": {"code": "internal_error", "message": "internal error"}}
-        data = b"" if body is None else json.dumps(body, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
+        data = (raw_json if raw_json is not None else b"" if body is None else
+                json.dumps(body, ensure_ascii=False, separators=(",", ":")).encode("utf-8"))
         self.send_response(status)
         self.send_header("Content-Type", "application/json; charset=utf-8")
         self.send_header("Content-Length", str(len(data)))
