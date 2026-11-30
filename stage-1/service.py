@@ -165,7 +165,7 @@ class Service:
             named(body, ("at",))
             integer(body["at"])
         if not isinstance(key, str) or not 1 <= len(key) <= 200: fail()
-        retry_id = actor + ":" + actor_id + ":" + key
+        retry_id = json.dumps((actor, actor_id, key), separators=(",", ":"))
         signature = json.dumps(body, sort_keys=True, separators=(",", ":"), ensure_ascii=False)
         old = state["retry"].get(retry_id)
         if old:
