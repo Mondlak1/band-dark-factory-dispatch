@@ -22,6 +22,7 @@ python verify_upgrade_undo.py
 python verify_generated.py /path/to/kickoff 7 300 20
 python verify_generated.py /path/to/kickoff 17 3000 120
 python run_phase1_control.py /path/to/kickoff
+python experiments_phase2/summarize.py
 ```
 
 `verify_generated.py` uses the official `world.make_day(stage=4)` model,

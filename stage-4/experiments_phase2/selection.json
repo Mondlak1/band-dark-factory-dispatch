@@ -1,0 +1,26 @@
+{
+  "selected_at_utc": "2026-12-01 15:02:25 UTC",
+  "floor_tree_sha": "3b15572bf6e8fc00a601cbb4ca9dc1699e793109",
+  "scored_run_budget": 240,
+  "budget_plan": {
+    "tuning": "52 fixed variants x 4 scenarios = 208 audited days, including floor controls",
+    "holdout": "4 preselected finalists x 8 scenarios = 32 audited days, including floor control",
+    "count_diagnosis_replays": false
+  },
+  "tuning": [
+    {"seed": 9101, "orders": 3000, "couriers": 120, "kind": "default"},
+    {"seed": 9102, "orders": 4000, "couriers": 150, "kind": "large"},
+    {"seed": 9103, "orders": 300, "couriers": 20, "kind": "small"},
+    {"seed": 9104, "orders": 2000, "couriers": 40, "kind": "scarce"}
+  ],
+  "coder_holdout": [
+    {"seed": 9201, "orders": 3000, "couriers": 120, "kind": "default"},
+    {"seed": 9202, "orders": 4000, "couriers": 150, "kind": "large"},
+    {"seed": 9203, "orders": 5000, "couriers": 200, "kind": "max"},
+    {"seed": 9204, "orders": 1500, "couriers": 60, "kind": "medium"},
+    {"seed": 9205, "orders": 300, "couriers": 20, "kind": "small"},
+    {"seed": 9206, "orders": 800, "couriers": 10, "kind": "scarce"},
+    {"seed": 9207, "orders": 3000, "couriers": 40, "kind": "scarce"},
+    {"seed": 9208, "orders": 200, "couriers": 5, "kind": "small"}
+  ]
+}

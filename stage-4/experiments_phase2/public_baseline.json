@@ -1,0 +1,9 @@
+{
+  "source": "Reviewer public Stage 4 Phase 1 verdict and 2026-12-01 room clarification",
+  "measurement": "Reviewer fresh-container HTTP at 2 vCPU / 3 GiB",
+  "seeds": [5701, 5702, 5703, 5704, 5705, 5706, 5707],
+  "strongest_baseline_value": [14777491, 14842901, 6014895, 1425785, 1113424, 22794309, 7112199],
+  "accepted_floor_http_value": [14721818, 15341419, 6394218, 1460685, 1480169, 24081846, 7246649],
+  "ceiling": [26229100, 26511500, 26480200, 2575000, 6838200, 44079700, 12991900],
+  "note": "Public HTTP floor values for 5701 and 5706 differ from fresh in-process diagnosis replays under wall-clock search cutoffs. Keep the modes separate."
+}

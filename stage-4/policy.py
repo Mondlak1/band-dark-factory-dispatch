@@ -6,7 +6,9 @@ import time
 from model import blocks, on_shift, travel, value
 
 
-PLANNING_WINDOW = 1800
+PLANNING_WINDOW = 900
+DISPATCH_WINDOW = 1800
+LATE_LIMIT = 1800
 HIGH_PRICE_FLOOR = 12500
 HIGH_PRICE_THRESHOLD = 85
 
@@ -93,7 +95,7 @@ def plan_value(state, courier_id, plan, now, allow_held_late=False,
                                          for pickup in pickup_actions(order)):
                 return None
             when = arrival
-            if when > order["promised_by"] + 1800 and (not allow_held_late or
+            if when > order["promised_by"] + LATE_LIMIT and (not allow_held_late or
                                                         order["status"] == "placed"):
                 return None
             total += value(order, when)
@@ -362,7 +364,7 @@ def publish(state, at, reporting_cid=None):
             order = state["orders"][oid]
             if order["status"] != "placed":
                 continue
-            if at < order["ready_at"] - 1800:
+            if at < order["ready_at"] - DISPATCH_WINDOW:
                 continue
             if index < pinned_index:
                 continue

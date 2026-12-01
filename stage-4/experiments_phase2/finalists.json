@@ -1,0 +1,32 @@
+{
+  "selected_at_utc": "2026-12-01T16:47:37.011340+00:00",
+  "selection_rule": "Top variant in each of the three highest-ranking distinct families by four-case tuning mean; compare with floor on the untouched eight-case holdout.",
+  "tuning_run_count": 208,
+  "finalists": [
+    {
+      "family": "starting_admission_sweep",
+      "id": "admit_90",
+      "parameters": {
+        "admission": 90
+      },
+      "tuning_mean_unclamped_vs_floor": 1.542687
+    },
+    {
+      "family": "plan_departure_timing",
+      "id": "window_900",
+      "parameters": {
+        "planning_window": 900
+      },
+      "tuning_mean_unclamped_vs_floor": 0.69703
+    },
+    {
+      "family": "price_sensitive_admission",
+      "id": "price_18000_75",
+      "parameters": {
+        "high_price_floor": 18000,
+        "high_price_threshold": 75
+      },
+      "tuning_mean_unclamped_vs_floor": 0.590532
+    }
+  ]
+}

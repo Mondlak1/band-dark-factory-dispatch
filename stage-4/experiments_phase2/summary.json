@@ -1,0 +1,235 @@
+{
+  "floor_tree_sha": "3b15572bf6e8fc00a601cbb4ca9dc1699e793109",
+  "tuning_runs": 208,
+  "holdout_runs": 32,
+  "total_runs": 240,
+  "all_audited": true,
+  "unique_keys": 240,
+  "family_tuning_leaders": [
+    {
+      "family": "starting_admission_sweep",
+      "variant_id": "admit_90",
+      "mean_unclamped_vs_floor": 1.542687
+    },
+    {
+      "family": "plan_departure_timing",
+      "variant_id": "window_900",
+      "mean_unclamped_vs_floor": 0.69703
+    },
+    {
+      "family": "price_sensitive_admission",
+      "variant_id": "price_18000_75",
+      "mean_unclamped_vs_floor": 0.590532
+    },
+    {
+      "family": "cross_courier_exchange",
+      "variant_id": "exchange_160",
+      "mean_unclamped_vs_floor": 0.403116
+    },
+    {
+      "family": "held_route_search",
+      "variant_id": "route_8",
+      "mean_unclamped_vs_floor": 0.050404
+    },
+    {
+      "family": "released_order_replan",
+      "variant_id": "replan_250",
+      "mean_unclamped_vs_floor": 0.0
+    },
+    {
+      "family": "planned_pair_repair",
+      "variant_id": "repair_96",
+      "mean_unclamped_vs_floor": 0.0
+    },
+    {
+      "family": "starting_dispatch_window",
+      "variant_id": "dispatch_2400",
+      "mean_unclamped_vs_floor": -0.045063
+    },
+    {
+      "family": "starting_late_feasibility",
+      "variant_id": "late_1500",
+      "mean_unclamped_vs_floor": -0.559102
+    },
+    {
+      "family": "two_restaurant_search",
+      "variant_id": "two_rest_512",
+      "mean_unclamped_vs_floor": -1.021151
+    }
+  ],
+  "finalists": [
+    {
+      "family": "starting_admission_sweep",
+      "variant_id": "admit_90",
+      "tuning_mean_unclamped_vs_floor": 1.542687,
+      "holdout_mean_unclamped_vs_floor": -0.746806,
+      "holdout_raw_delta": -721213,
+      "holdout_days": [
+        {
+          "seed": 9201,
+          "floor_value": 14224562,
+          "candidate_value": 13972658,
+          "unclamped_vs_floor": -2.108029
+        },
+        {
+          "seed": 9202,
+          "floor_value": 18122910,
+          "candidate_value": 18095177,
+          "unclamped_vs_floor": -0.170319
+        },
+        {
+          "seed": 9203,
+          "floor_value": 24136840,
+          "candidate_value": 23432280,
+          "unclamped_vs_floor": -3.636052
+        },
+        {
+          "seed": 9204,
+          "floor_value": 6308509,
+          "candidate_value": 6571696,
+          "unclamped_vs_floor": 3.854587
+        },
+        {
+          "seed": 9205,
+          "floor_value": 1626531,
+          "candidate_value": 1556668,
+          "unclamped_vs_floor": -7.097237
+        },
+        {
+          "seed": 9206,
+          "floor_value": 1361774,
+          "candidate_value": 1396931,
+          "unclamped_vs_floor": 0.61051
+        },
+        {
+          "seed": 9207,
+          "floor_value": 6210129,
+          "candidate_value": 6210129,
+          "unclamped_vs_floor": 0.0
+        },
+        {
+          "seed": 9208,
+          "floor_value": 488563,
+          "candidate_value": 523066,
+          "unclamped_vs_floor": 2.572092
+        }
+      ]
+    },
+    {
+      "family": "plan_departure_timing",
+      "variant_id": "window_900",
+      "tuning_mean_unclamped_vs_floor": 0.69703,
+      "holdout_mean_unclamped_vs_floor": 1.460163,
+      "holdout_raw_delta": 1518925,
+      "holdout_days": [
+        {
+          "seed": 9201,
+          "floor_value": 14224562,
+          "candidate_value": 14173029,
+          "unclamped_vs_floor": -0.431248
+        },
+        {
+          "seed": 9202,
+          "floor_value": 18122910,
+          "candidate_value": 18321264,
+          "unclamped_vs_floor": 1.218167
+        },
+        {
+          "seed": 9203,
+          "floor_value": 24136840,
+          "candidate_value": 24353368,
+          "unclamped_vs_floor": 1.117445
+        },
+        {
+          "seed": 9204,
+          "floor_value": 6308509,
+          "candidate_value": 6675238,
+          "unclamped_vs_floor": 5.371044
+        },
+        {
+          "seed": 9205,
+          "floor_value": 1626531,
+          "candidate_value": 1624964,
+          "unclamped_vs_floor": -0.159188
+        },
+        {
+          "seed": 9206,
+          "floor_value": 1361774,
+          "candidate_value": 1500425,
+          "unclamped_vs_floor": 2.40771
+        },
+        {
+          "seed": 9207,
+          "floor_value": 6210129,
+          "candidate_value": 6878192,
+          "unclamped_vs_floor": 3.372493
+        },
+        {
+          "seed": 9208,
+          "floor_value": 488563,
+          "candidate_value": 472263,
+          "unclamped_vs_floor": -1.215115
+        }
+      ]
+    },
+    {
+      "family": "price_sensitive_admission",
+      "variant_id": "price_18000_75",
+      "tuning_mean_unclamped_vs_floor": 0.590532,
+      "holdout_mean_unclamped_vs_floor": 0.775437,
+      "holdout_raw_delta": 462228,
+      "holdout_days": [
+        {
+          "seed": 9201,
+          "floor_value": 14224562,
+          "candidate_value": 14276946,
+          "unclamped_vs_floor": 0.438369
+        },
+        {
+          "seed": 9202,
+          "floor_value": 18122910,
+          "candidate_value": 18397517,
+          "unclamped_vs_floor": 1.686465
+        },
+        {
+          "seed": 9203,
+          "floor_value": 24136840,
+          "candidate_value": 23983172,
+          "unclamped_vs_floor": -0.793041
+        },
+        {
+          "seed": 9204,
+          "floor_value": 6308509,
+          "candidate_value": 6663503,
+          "unclamped_vs_floor": 5.199175
+        },
+        {
+          "seed": 9205,
+          "floor_value": 1626531,
+          "candidate_value": 1626531,
+          "unclamped_vs_floor": 0.0
+        },
+        {
+          "seed": 9206,
+          "floor_value": 1361774,
+          "candidate_value": 1362274,
+          "unclamped_vs_floor": 0.008683
+        },
+        {
+          "seed": 9207,
+          "floor_value": 6210129,
+          "candidate_value": 6143540,
+          "unclamped_vs_floor": -0.336152
+        },
+        {
+          "seed": 9208,
+          "floor_value": 488563,
+          "candidate_value": 488563,
+          "unclamped_vs_floor": 0.0
+        }
+      ]
+    }
+  ],
+  "selected_variant_id": "window_900",
+  "selection_basis": "Highest eight-case untouched Coder holdout mean versus accepted floor"
+}

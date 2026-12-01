@@ -26,6 +26,15 @@ reinsert released orders by promise within a 0.15-second response budget.
 offline/shift eligibility before exposing assignments. See
 [INVARIANTS.md](INVARIANTS.md) for mutation sites and verification cases.
 
+The Phase 2 finalist models an unheld pickup's earliest departure as
+`ready_at - 900`; the actual dispatch window remains 1,800 seconds. The
+timestamped diagnosis, seed split, 240 audited tuning/holdout runs, finalist
+manifest and family summary are in `experiments_phase2/`. The untouched
+eight-case Coder holdout favored this planning rule by 1.460 unclamped
+normalized points versus the accepted Phase 1 floor. This is an implementer
+comparison; independent validation against the strongest Stage 4 baseline
+determines whether the revision replaces that floor.
+
 `run_phase1_control.py` records five audited generated days in
 `phase1_control.jsonl`, comparing the carried strategy with a simple 75%
 admission, sunk-held policy control. That control shares this service's route
