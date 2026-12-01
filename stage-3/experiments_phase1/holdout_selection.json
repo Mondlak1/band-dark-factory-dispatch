@@ -1,0 +1,15 @@
+{
+  "recorded_at_utc": "2026-12-01 08:09:38 UTC",
+  "policy_revision": "742c878ffa777076f13e94fc1d65be23e2f42881",
+  "policy_rule": "For price >= 12500 agorot, cap the required marginal-value threshold at 85%; retain every other Stage 3 decision rule.",
+  "comparison_revision": "b7da4cbde7bc52112973547432f3383305228144",
+  "holdout": [
+    {"seed": 6301, "orders": 3000, "couriers": 120, "condition": "default"},
+    {"seed": 6302, "orders": 4000, "couriers": 150, "condition": "large"},
+    {"seed": 6303, "orders": 300, "couriers": 20, "condition": "small"},
+    {"seed": 6304, "orders": 800, "couriers": 10, "condition": "scarce"},
+    {"seed": 6305, "orders": 3000, "couriers": 40, "condition": "scarce"},
+    {"seed": 6306, "orders": 5000, "couriers": 200, "condition": "maximum"}
+  ],
+  "selection_policy": "Evaluate all six cases on fresh in-process states. Do not tune this rule using these seeds. Compute the separate normalized mean against the pinned b7da4cb comparison and disclose that the strongest Reviewer baseline on these seeds is unknown."
+}
