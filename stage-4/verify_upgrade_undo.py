@@ -33,6 +33,10 @@ with tempfile.TemporaryDirectory() as path:
     status, _ = service.handle("POST", "/couriers/c/reports", "", "Bearer tc",
         json.dumps({"event": "picked_up", "order_id": oid, "at": 40}).encode(), "pick")
     assert status == 200
+    if len(sys.argv) > 1 and sys.argv[1] == "deliver":
+        status, _ = service.handle("POST", "/couriers/c/reports", "", "Bearer tc",
+            json.dumps({"event": "delivered", "order_id": oid, "at": 60}).encode(), "deliver")
+        assert status == 200
     export_status, exported = service.handle("GET", "/_test/export", "", None, b"", None)
     assert export_status == 200
     sys.stdout.write(json.dumps(exported))
@@ -41,22 +45,33 @@ with tempfile.TemporaryDirectory() as path:
 
 for source_stage in (1, 2, 3):
     source_dir = Path(__file__).resolve().parents[1] / f"stage-{source_stage}"
-    source = json.loads(subprocess.run([sys.executable, "-c", fixture], cwd=source_dir,
-                                       check=True, capture_output=True, text=True).stdout)
-    with tempfile.TemporaryDirectory() as directory:
-        store = Store(directory)
-        service = Service(store)
-        status, _ = service.handle("POST", "/_test/import", "", None,
-                                   json.dumps(source).encode(), None)
-        assert status == 204
-        oid = next(iter(store.state["orders"]))
-        status, response = service.handle("POST", "/couriers/c/reports", "", "Bearer tc",
-            json.dumps({"event": "undo", "order_id": oid, "at": 40}).encode(), "undo")
-        assert status == 200, (source_stage, response)
-        order = store.state["orders"][oid]
-        assert order["picked_up_at"] is None
-        assert store.state["couriers"]["c"]["location"] == {"x": 0, "y": 0}
-        assert store.state["couriers"]["c"]["route"][0] == {
-            "order_id": oid, "action": "pickup"}
-        store.db.close()
-    print(f"Stage {source_stage} import then undo passed")
+    for action in ("picked_up", "delivered"):
+        args = [sys.executable, "-c", fixture]
+        if action == "delivered":
+            args.append("deliver")
+        source = json.loads(subprocess.run(args, cwd=source_dir,
+                                           check=True, capture_output=True, text=True).stdout)
+        with tempfile.TemporaryDirectory() as directory:
+            store = Store(directory)
+            service = Service(store)
+            status, _ = service.handle("POST", "/_test/import", "", None,
+                                       json.dumps(source).encode(), None)
+            assert status == 204
+            oid = next(iter(store.state["orders"]))
+            at = 60 if action == "delivered" else 40
+            status, response = service.handle("POST", "/couriers/c/reports", "", "Bearer tc",
+                json.dumps({"event": "undo", "order_id": oid, "at": at}).encode(), "undo")
+            assert status == 200, (source_stage, action, response)
+            order = store.state["orders"][oid]
+            assert order["delivered_at"] is None
+            assert store.state["couriers"]["c"]["location"] == (
+                {"x": 2, "y": 0} if action == "delivered" else {"x": 0, "y": 0})
+            assert store.state["couriers"]["c"]["route"][0] == {
+                "order_id": oid, "action": "dropoff" if action == "delivered" else "pickup"}
+            if action == "picked_up":
+                assert order["picked_up_at"] is None
+            else:
+                assert not store.state["ledger"]
+                assert store.state["travel_pay"][oid] == 0
+            store.db.close()
+        print(f"Stage {source_stage} import then undo {action} passed")

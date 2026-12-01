@@ -159,7 +159,7 @@ def upgrade_prior_state(source, stage1=False):
     return state
 
 
-def upgrade_stage4_state(source):
+def upgrade_stage4_state(source, stage1=False):
     """Add Stage 4 fields without changing an earlier completed response."""
     state = copy.deepcopy(source)
     for courier in state["couriers"].values():
@@ -225,8 +225,10 @@ def upgrade_stage4_state(source):
                    if state["orders"][item]["picked_up_at"] is not None and
                    (state["orders"][item]["delivered_at"] is None or
                     state["orders"][item]["delivered_at"] >= last_at)]
+        # Stage 1 had no shared-leg accumulator. Its upgrade starts pay at
+        # zero, so there is no accrued leg share to reverse from that export.
         share = (10 * blocks(prior_location, destination) // len(onboard)
-                 if onboard else 0)
+                 if onboard and not stage1 else 0)
         state["last_report"][cid] = {
             "event": "stop", "action": request["event"], "order_id": oid,
             "location": copy.deepcopy(prior_location), "order_ids": before_ids,
@@ -365,7 +367,8 @@ class Service:
                         if body["format"] == "dispatch-stage-2-v1" else
                         copy.deepcopy(body["state"]))
             if body["format"] != EXPORT_FORMAT:
-                imported = upgrade_stage4_state(imported)
+                imported = upgrade_stage4_state(
+                    imported, stage1=body["format"] == "dispatch-stage-1-v1")
             self.store.save(imported)
             return 204, None
 
