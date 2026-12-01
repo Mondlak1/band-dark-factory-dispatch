@@ -7,6 +7,8 @@ from model import blocks, on_shift, travel, value
 
 
 PLANNING_WINDOW = 1800
+HIGH_PRICE_FLOOR = 12500
+HIGH_PRICE_THRESHOLD = 85
 
 
 def stop_location(state, stop):
@@ -192,6 +194,8 @@ def choose(state, order_id, at, max_evaluations=5000, wall_cutoff_seconds=0.12,
     threshold = admission_threshold(state) if threshold_percent is None else threshold_percent
     if len(state["couriers"]) >= 60 and at >= 40000:
         threshold = 75
+    if price >= HIGH_PRICE_FLOOR:
+        threshold = min(threshold, HIGH_PRICE_THRESHOLD)
     restaurant = state["restaurants"][order["restaurant_id"]]["location"]
     pickup = {"order_id": order_id, "action": "pickup"}
     dropoff = {"order_id": order_id, "action": "dropoff"}
