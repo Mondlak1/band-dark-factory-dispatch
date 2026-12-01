@@ -12,6 +12,8 @@ plans stops and owns the single dispatch-and-route publication boundary.
 state transitions, historical reads and earlier-stage imports. `storage.py`
 commits SQLite WAL deltas before responses and recovers them after SIGKILL.
 `server.py` handles HTTP and serves separate UTF-8 static console files.
+The import migration reconstructs each courier's last report from completed
+responses, allowing an immediate Stage 4 undo after a Stage 1/2/3 import.
 
 The carried Phase 1 strategy searches stop-pair insertions with at most 5,000
 evaluations and a 0.12-second hard cutoff, returning its best safe answer.

@@ -175,6 +175,65 @@ def upgrade_stage4_state(source):
         entry["second_restaurant"] = 0
     state["dispatch_history"] = history
     state["last_report"] = {cid: None for cid in state["couriers"]}
+    # Earlier exports contain completed report requests and their courier
+    # responses, but not Stage 4's undo snapshot. Reconstruct the last stop
+    # of each courier so undo is available immediately after an upgrade.
+    reports = {cid: [] for cid in state["couriers"]}
+    for completed in state["retry"].values():
+        path = completed["path"].split("/")
+        if (completed["status"] != 200 or len(path) != 4 or
+                path[1] != "couriers" or path[3] != "reports" or
+                path[2] not in reports):
+            continue
+        request = json.loads(completed["body"])
+        if request.get("event") in ("picked_up", "delivered"):
+            reports[path[2]].append((request, completed["response"]))
+    seeds = {item["courier_id"]: item["location"]
+             for item in state["seed"]["couriers"]}
+    for cid, candidates in reports.items():
+        last_at = state["last_report_at"].get(cid)
+        if last_at is None:
+            continue
+        courier = state["couriers"][cid]
+        matching = [(request, response) for request, response in candidates
+                    if request["at"] == last_at and
+                    response["courier"]["location"] == courier["location"]]
+        if not matching:
+            continue
+        request, response = max(matching, key=lambda pair: (
+            pair[1]["courier"]["delivered_count"] == courier["delivered_count"],
+            pair[0]["event"] == "delivered"))
+        previous = [pair for pair in candidates if pair[0]["at"] < last_at]
+        prior_location = (max(previous, key=lambda pair: pair[0]["at"])[1]["courier"]["location"]
+                          if previous else seeds[cid])
+        newly_issued = {item["order_id"] for item in response["dispatches"]
+                        if item["courier_id"] == cid}
+        response_ids = response["courier"].get("order_ids")
+        if response_ids is None:
+            current_id = response["courier"]["order_id"]
+            response_ids = [current_id] if current_id is not None else []
+        before_ids = [oid for oid in response_ids
+                      if oid not in newly_issued]
+        oid = request["order_id"]
+        if request["event"] == "delivered":
+            before_ids.append(oid)
+            before_ids.sort(key=lambda item: (state["orders"][item]["dispatched_at"], item))
+        later_issued = [item for item in courier["order_ids"] if item not in before_ids]
+        destination = courier["location"]
+        onboard = [item for item in before_ids
+                   if item != oid or request["event"] == "delivered"
+                   if state["orders"][item]["picked_up_at"] is not None and
+                   (state["orders"][item]["delivered_at"] is None or
+                    state["orders"][item]["delivered_at"] >= last_at)]
+        share = (10 * blocks(prior_location, destination) // len(onboard)
+                 if onboard else 0)
+        state["last_report"][cid] = {
+            "event": "stop", "action": request["event"], "order_id": oid,
+            "location": copy.deepcopy(prior_location), "order_ids": before_ids,
+            "delivered_count": courier["delivered_count"] -
+                               (1 if request["event"] == "delivered" else 0),
+            "pay_delta": {item: share for item in onboard},
+            "new_dispatches": later_issued, "response_at": state["at"]}
     return state
 
 
