@@ -39,9 +39,9 @@ def T(name):
 
 
 seed, n_orders, n_couriers = (int(x) for x in SIZE.split(":"))
-day = sim.make_day(seed, orders=n_orders, couriers=n_couriers, stage=2)
+day = sim.make_day(seed, orders=n_orders, couriers=n_couriers, stage=3)
 svc = sim.Http(URL)
-w = sim.World(day, svc, 2)
+w = sim.World(day, svc, 3)
 stop_at = int(day["length"] * 0.55)
 while w.result.at < stop_at and w.step():
     pass
@@ -160,14 +160,16 @@ with sync_playwright() as p:
     bad = []
     for c in couriers:
         cid = c["courier_id"]
-        got = page.evaluate("""(cid) => ['status','load','route'].map(k => {
+        got = page.evaluate("""(cid) => ['status','load','route','shift'].map(k => {
             const e = document.querySelector(`[data-testid='courier-${cid}-${k}']`);
             return e ? e.textContent.trim() : null; })""", cid)
+        shift = c.get("shift")
         want = [c["status"], f"{len(c['order_ids'])}/{c['capacity']}",
-                " > ".join(f"{s['action']} {s['order_id']}" for s in c["route"])]
+                " > ".join(f"{s['action']} {s['order_id']}" for s in c["route"]),
+                f"{shift['start']}-{shift['end']}" if shift else ""]
         if got != want:
             bad.append({"courier": cid, "page": got, "api": want})
-    check("courier status/load/route exact", not bad, bad[:3])
+    check("courier status/load/route/shift exact", not bad, bad[:3])
     check("orders children are first 50 of GET /orders",
           st["orderKids"] == [f"order-{o['order_id']}" for o in orders], (st["orderKids"] or [])[:5])
     bad = []

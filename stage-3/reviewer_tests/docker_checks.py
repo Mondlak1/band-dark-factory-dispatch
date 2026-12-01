@@ -81,7 +81,7 @@ def cold(image, n=5):
         try:
             ready, body = wait_health(url)
             c = httpx.Client(base_url=url, timeout=10)
-            day = sim.make_day(500 + i, orders=50, couriers=5, stage=2)
+            day = sim.make_day(500 + i, orders=50, couriers=5, stage=3)
             r, t_reset = timed(lambda: c.post("/_test/reset", json=day["reset"]))
             cust = day["reset"]["customers"][0]["token"]
             o = day["orders"][0]
@@ -105,8 +105,8 @@ def restart(image, seed=31, orders=800, couriers=30, kills=(150, 700, 1500)):
     try:
         wait_health(url)
         svc = sim.Http(url)
-        day = sim.make_day(seed, orders=orders, couriers=couriers, stage=2)
-        w, steps, log = sim.World(day, svc, 2), 0, []
+        day = sim.make_day(seed, orders=orders, couriers=couriers, stage=3)
+        w, steps, log = sim.World(day, svc, 3), 0, []
         while w.step():
             steps += 1
             if steps in kills:
@@ -131,12 +131,12 @@ def score(image, specs):
         try:
             wait_health(url)
             svc = sim.Http(url)
-            day = sim.make_day(seed, orders=orders, couriers=couriers, stage=2)
+            day = sim.make_day(seed, orders=orders, couriers=couriers, stage=3)
             row = {"seed": seed, "orders": orders, "couriers": couriers,
                    "ceiling": sum(o["price"] for o in day["orders"])}
             t0 = time.monotonic()
             try:
-                w = sim.World(day, svc, 2)
+                w = sim.World(day, svc, 3)
                 w.play()
                 sim.audit(w)
                 row.update(value=w.result.value, refused=w.result.refused,
@@ -157,8 +157,8 @@ def latency(image, seed=606, orders=5000, couriers=200):
     try:
         wait_health(url)
         svc = sim.Http(url)
-        day = sim.make_day(seed, orders=orders, couriers=couriers, stage=2)
-        w = sim.World(day, svc, 2)
+        day = sim.make_day(seed, orders=orders, couriers=couriers, stage=3)
+        w = sim.World(day, svc, 3)
         w.play()
         ops = {"Authorization": f"Bearer {day['reset']['ops_token']}"}
         c = httpx.Client(base_url=url, timeout=10)

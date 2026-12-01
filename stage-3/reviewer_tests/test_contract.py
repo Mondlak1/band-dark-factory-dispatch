@@ -22,7 +22,8 @@ def test_reset_returns_204_and_clears(t):
     assert s["at"] == 0 and s["accepted"] == 0 and s["value"] == 0
     c = t.get("/couriers/c1", OPS).json()
     want = {"courier_id": "c1", "status": "idle", "location": {"x": 90, "y": 100},
-            "order_id": None, "delivered_count": 0, "capacity": 1, "order_ids": [], "route": []}
+            "order_id": None, "delivered_count": 0, "capacity": 1, "order_ids": [], "route": [],
+            "shift": None}
     assert {k: c.get(k, "(missing)") for k in want} == want
 
 
@@ -129,9 +130,10 @@ def test_body_before_key_before_stale_before_state(t):
     # exact repeat of K1 (at=100 now stale) returns the original
     again = t.tick(100, key="K1")
     assert again.status_code == 200
-    # Stage 3 permits a delayed courier report below the global time. With no
-    # previous report and an unknown order, the state check returns wrong_order.
+    # stale before state: wrong order with stale at
+    # stage 3: a report is stale only against the courier's previous report / dispatched_at
     err(t.report("c1", "picked_up", "nope", 150), 409, "wrong_order")
+    err(t.tick(150), 409, "stale_time")
     err(t.report("c1", "picked_up", "nope", 250), 409, "wrong_order")
 
 
