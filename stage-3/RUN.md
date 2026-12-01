@@ -22,10 +22,18 @@ python verify_restart_stage3.py /mnt/c/BAND-Factory-20261124/kickoff dispatch-st
 python verify_reviewer_suite.py dispatch-stage-3 /mnt/c/BAND-Factory-20261124/kickoff
 ```
 
+For a paired policy comparison, pass `seed orders couriers default no_repair`
+after the kickoff path to run the same generated day without the bounded
+post-report plan repair.
+
 `verify_upgrade_stage3.py` accepts the kickoff path, earlier-stage URL,
 Stage 3 URL, source stage (1 or 2), scenario and mid-day stop count. It checks
 exact old-response replay and audits the continued day. The copied reviewer
 suite can be run against a live service with `BASE_URL` and `KICKOFF` set:
+
+`verify_upgrade_docker.py KICKOFF SOURCE_IMAGE TARGET_IMAGE STAGE` starts fresh
+constrained source and target containers and runs the 600/20 replay day for
+Stage 1 or 2 without manual port setup.
 
 ```sh
 /root/band-harness-venv/bin/pytest -q reviewer_tests/test_contract.py \

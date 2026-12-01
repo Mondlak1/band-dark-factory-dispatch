@@ -20,7 +20,12 @@ is tight or many couriers have shifts. Equal-value insertions prefer a short
 plan, early delivery, or a short approach according to available courier
 count. After a courier reports a stop, its remaining held stops may be
 reordered by a bounded 32-evaluation, 0.02-second local search; the route is
-checked again at publication. For fleets of 16 to 24 couriers, admission may
+checked again at publication. If that report leaves the courier's full plan
+infeasible, a second bounded search reinserts one still-undispatched pickup
+and dropoff in that courier's plan. It checks at most 64 placements and stops
+after 0.02 seconds, keeping the best feasible plan found. No held stop is
+removed, and the route is checked again at publication. For fleets of 16 to
+24 couriers, admission may
 also exchange one undispatched planned order between couriers. That search
 checks at most 104 placements, stops after 0.02 seconds, and keeps the best
 safe insertion if no exchange improves it. Fleets of 31 to 50 couriers use a

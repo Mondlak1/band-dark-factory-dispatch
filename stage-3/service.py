@@ -7,7 +7,8 @@ import json
 from urllib.parse import parse_qs, unquote
 
 from model import ApiError, blocks, fail, integer, location, named, nonempty, reset_state, split, travel, value
-from policy import choose, exchange_strategy, publish, reoptimize_after_report, stop_location
+from policy import (choose, exchange_strategy, publish, reoptimize_after_report,
+                    repair_unheld_pair_after_report, stop_location)
 
 
 small_fleet_exchange = exchange_strategy(move_budget=104)
@@ -410,6 +411,8 @@ class Service:
                 working["at"] = max(working["at"], at)
                 working["last_report_at"][ident] = at
                 reoptimize_after_report(working, ident, working["at"])
+                queues_changed = repair_unheld_pair_after_report(working, ident,
+                                                                   working["at"]) or queues_changed
                 issued, routes = publish(working, working["at"], reporting_cid=ident)
                 dirty_orders.add(body["order_id"])
                 dirty_couriers.add(ident)

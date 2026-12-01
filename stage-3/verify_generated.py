@@ -43,7 +43,10 @@ scenarios = ([(int(sys.argv[2]), int(sys.argv[3]), int(sys.argv[4]))]
              if len(sys.argv) > 2 else
              [(2, 24, 3), (3, 60, 4), (5, 120, 8), (7, 300, 20),
               (11, 800, 10), (13, 3000, 40), (17, 3000, 120)])
-threshold = int(sys.argv[5]) if len(sys.argv) > 5 else None
+threshold = (int(sys.argv[5]) if len(sys.argv) > 5 and
+             sys.argv[5] != "default" else None)
+if len(sys.argv) > 6 and sys.argv[6] == "no_repair":
+    service_module.repair_unheld_pair_after_report = lambda *args, **kwargs: False
 if threshold is not None:
     service_module.choose = lambda state, order_id, at: policy.choose(
         state, order_id, at, threshold_percent=threshold)

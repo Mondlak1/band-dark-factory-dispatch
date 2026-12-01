@@ -121,6 +121,49 @@ def reoptimize_after_report(state, courier_id, now, max_evaluations=32,
     return True
 
 
+def repair_unheld_pair_after_report(state, courier_id, now,
+                                    max_evaluations=64, wall_cutoff_seconds=0.02):
+    """Reinsert one planned pair to recover a feasible plan after a report."""
+    queue = state["queues"][courier_id]
+    if plan_value(state, courier_id, queue, now, allow_held_late=True) is not None:
+        return False
+    deadline = time.perf_counter() + wall_cutoff_seconds
+    attempts = 0
+    planned = sorted({stop["order_id"] for stop in queue
+                      if state["orders"][stop["order_id"]]["status"] == "placed"},
+                     key=lambda oid: (state["orders"][oid]["promised_by"], oid))
+    best = None
+    for oid in planned:
+        if time.perf_counter() >= deadline:
+            break
+        base = [stop for stop in queue if stop["order_id"] != oid]
+        pickup = {"order_id": oid, "action": "pickup"}
+        dropoff = {"order_id": oid, "action": "dropoff"}
+        first = 1 if state["couriers"][courier_id]["route"] else 0
+        for p in range(first, len(base) + 1):
+            for d in range(p + 1, len(base) + 2):
+                if attempts >= max_evaluations or time.perf_counter() >= deadline:
+                    break
+                attempts += 1
+                candidate = base[:p] + [pickup] + base[p:]
+                candidate = candidate[:d] + [dropoff] + candidate[d:]
+                if candidate == queue:
+                    continue
+                evaluated = plan_value(state, courier_id, candidate, now,
+                                       allow_held_late=True)
+                if evaluated is None:
+                    continue
+                key = (-evaluated, p, d, oid)
+                if best is None or key < best[0]:
+                    best = (key, candidate)
+            if attempts >= max_evaluations or time.perf_counter() >= deadline:
+                break
+    if best is None:
+        return False
+    state["queues"][courier_id] = best[1]
+    return True
+
+
 def admission_threshold(state):
     """Require more marginal value when a courier is costly to occupy."""
     count = len(state["couriers"])
