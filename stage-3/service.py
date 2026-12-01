@@ -7,7 +7,7 @@ import json
 from urllib.parse import parse_qs, unquote
 
 from model import ApiError, blocks, fail, integer, location, named, nonempty, reset_state, split, travel, value
-from policy import choose, publish, stop_location
+from policy import choose, publish, reoptimize_after_report, stop_location
 
 EXPORT_KEYS = {"dispatch-stage-1-v1": b"dispatch-stage-1-export-v1",
                "dispatch-stage-2-v1": b"dispatch-stage-2-export-v1",
@@ -404,6 +404,7 @@ class Service:
                     working["ledger"].append(ledger_entry)
                 working["at"] = max(working["at"], at)
                 working["last_report_at"][ident] = at
+                reoptimize_after_report(working, ident, working["at"])
                 issued, routes = publish(working, working["at"], reporting_cid=ident)
                 dirty_orders.add(body["order_id"])
                 dirty_couriers.add(ident)

@@ -19,6 +19,7 @@ From Ubuntu WSL, run focused checks and generated Stage 3 scenarios:
 /root/band-harness-venv/bin/python verify_generated.py /mnt/c/BAND-Factory-20261124/kickoff
 python verify_http_docker.py /mnt/c/BAND-Factory-20261124/kickoff dispatch-stage-3 19 5000 200 5
 python verify_restart_stage3.py /mnt/c/BAND-Factory-20261124/kickoff dispatch-stage-3
+python verify_reviewer_suite.py dispatch-stage-3 /mnt/c/BAND-Factory-20261124/kickoff
 ```
 
 `verify_upgrade_stage3.py` accepts the kickoff path, earlier-stage URL,

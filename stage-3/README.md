@@ -15,10 +15,15 @@ answered commits survive process or container restart, including SIGKILL.
 
 The Phase 1 policy searches stop-pair insertions with a deterministic
 5,000-evaluation cap and a 0.12-second safety cutoff that keeps the best safe
-answer found. The carried Stage 2 exchange was revalidated on Stage 3 days and
-left inactive for Phase 1 because it lost value on small, scarce and maximum
-cases. Travel uses the rate at departure, and dispatches respect shifts and the
-1,800-second scheduled-order window. A report whose
+answer found. Admission requires a larger marginal value when courier supply
+is tight or many couriers have shifts. Equal-value insertions prefer a short
+plan, early delivery, or a short approach according to available courier
+count. After a courier reports a stop, its remaining held stops may be
+reordered by a bounded 32-evaluation, 0.02-second local search; the route is
+checked again at publication. The carried Stage 2 exchange was revalidated
+on Stage 3 days and left inactive for Phase 1 because it lost value on small,
+scarce and maximum cases. Travel uses the rate at departure, and dispatches
+respect shifts and the 1,800-second scheduled-order window. A report whose
 event time precedes the global accepted time can still be accepted; any new
 dispatch in its response uses the global time.
 

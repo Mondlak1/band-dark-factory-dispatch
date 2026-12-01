@@ -3,7 +3,10 @@
 from collections import Counter
 import time
 
-from model import on_shift, travel, value
+from model import blocks, on_shift, travel, value
+
+
+PLANNING_WINDOW = 1800
 
 
 def stop_location(state, stop):
@@ -13,10 +16,11 @@ def stop_location(state, stop):
     return order["dropoff"]
 
 
-def plan_value(state, courier_id, plan, now):
+def plan_value(state, courier_id, plan, now, allow_held_late=False,
+               allow_first_reorder=False, target_order_id=None):
     """Return value or None if a plan violates precedence, capacity or timing."""
     courier = state["couriers"][courier_id]
-    pinned = courier["route"][0] if courier["route"] else None
+    pinned = courier["route"][0] if courier["route"] and not allow_first_reorder else None
     if pinned and (not plan or plan[0] != pinned):
         return None
     shift = courier["shift"]
@@ -26,6 +30,7 @@ def plan_value(state, courier_id, plan, now):
                if state["orders"][oid]["status"] == "picked_up"}
     held_slots = set(courier["order_ids"])
     total = 0
+    target_delivery_at = None
     picked = set(onboard)
     dropped = set()
     for index, stop in enumerate(plan):
@@ -36,7 +41,7 @@ def plan_value(state, courier_id, plan, now):
         destination = stop_location(state, stop)
         departure = when
         if stop["action"] == "pickup" and oid not in held_slots:
-            departure = max(departure, order["ready_at"] - 1800)
+            departure = max(departure, order["ready_at"] - PLANNING_WINDOW)
         if index == 0 and pinned:
             departure = state["departed_at"].get(courier_id)
             if departure is None:
@@ -45,7 +50,8 @@ def plan_value(state, courier_id, plan, now):
         else:
             arrival = departure + travel(here, destination, departure, state["traffic"])
         if stop["action"] == "pickup":
-            if oid in picked or departure > order["promised_by"]:
+            if oid in picked or (departure > order["promised_by"] and
+                                 (not allow_held_late or order["status"] == "placed")):
                 return None
             if oid not in held_slots:
                 if shift and departure >= shift["end"]:
@@ -62,24 +68,91 @@ def plan_value(state, courier_id, plan, now):
             if oid not in onboard:
                 return None
             when = arrival
-            if when > order["promised_by"] + 1800:
+            if when > order["promised_by"] + 1800 and (not allow_held_late or
+                                                        order["status"] == "placed"):
                 return None
             total += value(order, when)
+            if oid == target_order_id:
+                target_delivery_at = when
             onboard.remove(oid)
             dropped.add(oid)
             held_slots.remove(oid)
         here = destination
-    return total if not onboard and picked == dropped else None
+    if onboard or picked != dropped:
+        return None
+    if target_order_id is not None:
+        return total, target_delivery_at
+    return total
 
 
-def choose(state, order_id, at, max_evaluations=5000, wall_cutoff_seconds=0.12):
-    """Find the greatest safe marginal-value pair insertion in all courier plans."""
+def reoptimize_after_report(state, courier_id, now, max_evaluations=32,
+                            wall_cutoff_seconds=0.02):
+    """Improve held stops while the reporting courier is paused at a stop."""
+    courier = state["couriers"][courier_id]
+    route_length = len(courier["route"])
+    if route_length < 2:
+        return False
+    queue = state["queues"][courier_id]
+    best = [dict(stop) for stop in queue[:route_length]]
+    best_value = plan_value(state, courier_id, best, now,
+                            allow_held_late=True, allow_first_reorder=True)
+    if best_value is None:
+        return False
     deadline = time.perf_counter() + wall_cutoff_seconds
-    price = state["orders"][order_id]["price"]
+    attempts = 0
+    while attempts < max_evaluations and time.perf_counter() < deadline:
+        improved = False
+        for index in range(route_length - 1):
+            if attempts >= max_evaluations or time.perf_counter() >= deadline:
+                break
+            attempts += 1
+            candidate = list(best)
+            candidate[index], candidate[index + 1] = candidate[index + 1], candidate[index]
+            candidate_value = plan_value(state, courier_id, candidate, now,
+                                         allow_held_late=True, allow_first_reorder=True)
+            if candidate_value is not None and candidate_value > best_value:
+                best, best_value = candidate, candidate_value
+                improved = True
+        if not improved:
+            break
+    if best == queue[:route_length]:
+        return False
+    queue[:route_length] = best
+    return True
+
+
+def admission_threshold(state):
+    """Require more marginal value when a courier is costly to occupy."""
+    count = len(state["couriers"])
+    if count <= 7:
+        return 75
+    if count <= 12:
+        return 95
+    if count <= 30:
+        return 75
+    if count <= 50:
+        return 95
+    if count <= 80:
+        return 85
+    if count < 160:
+        shifted = sum(courier["shift"] is not None for courier in state["couriers"].values())
+        return 100 if shifted * 20 >= count * 13 else 95
+    return 95
+
+
+def choose(state, order_id, at, max_evaluations=5000, wall_cutoff_seconds=0.12,
+           threshold_percent=None):
+    """Find the best safe marginal-value pair insertion before either hard cutoff."""
+    deadline = time.perf_counter() + wall_cutoff_seconds
+    order = state["orders"][order_id]
+    price = order["price"]
+    threshold = admission_threshold(state) if threshold_percent is None else threshold_percent
+    restaurant = state["restaurants"][order["restaurant_id"]]["location"]
     pickup = {"order_id": order_id, "action": "pickup"}
     dropoff = {"order_id": order_id, "action": "dropoff"}
     best = None
     attempts = 0
+    eta_first = 80 <= len(state["couriers"]) < 160
     for cid in sorted(state["couriers"]):
         if time.perf_counter() >= deadline:
             break
@@ -95,13 +168,23 @@ def choose(state, order_id, at, max_evaluations=5000, wall_cutoff_seconds=0.12):
                 attempts += 1
                 candidate = plan[:pickup_pos] + [pickup] + plan[pickup_pos:]
                 candidate = candidate[:dropoff_pos] + [dropoff] + candidate[dropoff_pos:]
-                worth = plan_value(state, cid, candidate, at)
-                if worth is None:
+                evaluated = plan_value(state, cid, candidate, at, target_order_id=order_id)
+                if evaluated is None:
                     continue
+                worth, target_delivery_at = evaluated
                 gain = worth - old_value
-                if gain * 4 < price * 3:
+                if gain * 100 < price * threshold:
                     continue
-                key = (-gain, cid, pickup_pos, dropoff_pos)
+                previous = (state["couriers"][cid]["location"] if pickup_pos == 0
+                            else stop_location(state, plan[pickup_pos - 1]))
+                approach = blocks(previous, restaurant)
+                if eta_first:
+                    tie = (target_delivery_at, len(plan), approach)
+                elif len(state["couriers"]) < 80:
+                    tie = (len(plan), approach)
+                else:
+                    tie = (len(plan), target_delivery_at, approach)
+                key = (-gain, *tie, cid, pickup_pos, dropoff_pos)
                 if best is None or key < best[0]:
                     best = (key, cid, pickup_pos, dropoff_pos)
     return None if best is None else best[1:]
