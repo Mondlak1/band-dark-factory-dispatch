@@ -16,7 +16,7 @@ prev_url, url = sys.argv[1], sys.argv[2]
 seed, orders, couriers = (int(x) for x in (sys.argv[3] if len(sys.argv) > 3 else "41:600:20").split(":"))
 stop = int(sys.argv[4]) if len(sys.argv) > 4 else 900
 prev_stage = int(sys.argv[5]) if len(sys.argv) > 5 else 1
-NEW_STAGE = 3
+NEW_STAGE = 4
 prev, cur = sim.Http(prev_url), sim.Http(url)
 day = sim.make_day(seed, orders=orders, couriers=couriers, stage=prev_stage)
 w = sim.World(day, prev, prev_stage)

@@ -23,7 +23,7 @@ def test_reset_returns_204_and_clears(t):
     c = t.get("/couriers/c1", OPS).json()
     want = {"courier_id": "c1", "status": "idle", "location": {"x": 90, "y": 100},
             "order_id": None, "delivered_count": 0, "capacity": 1, "order_ids": [], "route": [],
-            "shift": None}
+            "shift": None, "offline": False}
     assert {k: c.get(k, "(missing)") for k in want} == want
 
 

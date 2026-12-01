@@ -17,8 +17,8 @@ def svc():
 
 @pytest.mark.parametrize("seed,orders,couriers", [(11, 200, 15), (12, 400, 6), (13, 600, 40)])
 def test_day_audited_throughout_with_replays(svc, seed, orders, couriers):
-    day = sim.make_day(seed, orders=orders, couriers=couriers, stage=3)
-    w, steps = sim.World(day, svc, 3), 0
+    day = sim.make_day(seed, orders=orders, couriers=couriers, stage=4)
+    w, steps = sim.World(day, svc, 4), 0
     while w.step():
         steps += 1
         if steps % 97 == 0:
@@ -30,8 +30,8 @@ def test_day_audited_throughout_with_replays(svc, seed, orders, couriers):
 
 
 def test_state_transfer_mid_day(svc):
-    day = sim.make_day(21, orders=400, couriers=20, stage=3)
-    w, steps = sim.World(day, svc, 3), 0
+    day = sim.make_day(21, orders=400, couriers=20, stage=4)
+    w, steps = sim.World(day, svc, 4), 0
     while w.step():
         steps += 1
         if steps in (300, 900):

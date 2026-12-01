@@ -3,7 +3,7 @@
 # $1 = stage-3 image
 P=$(cd "$(dirname "$0")" && pwd)
 export KICKOFF=/mnt/c/BAND-Factory-20261124/kickoff
-for prev in "rv-3a32908 1" "rv-091f979 2"; do
+for prev in "rv-3a32908 1" "rv-091f979 2" "rv-0b0b114 3"; do
   set -- "$1" $prev
   img=$1; pimg=$2; pst=$3
   for args in "41:600:20 900" "42:300:10 200" "43:1500:40 3000"; do

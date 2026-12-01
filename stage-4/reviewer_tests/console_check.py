@@ -39,9 +39,9 @@ def T(name):
 
 
 seed, n_orders, n_couriers = (int(x) for x in SIZE.split(":"))
-day = sim.make_day(seed, orders=n_orders, couriers=n_couriers, stage=3)
+day = sim.make_day(seed, orders=n_orders, couriers=n_couriers, stage=4)
 svc = sim.Http(URL)
-w = sim.World(day, svc, 3)
+w = sim.World(day, svc, 4)
 stop_at = int(day["length"] * 0.55)
 while w.result.at < stop_at and w.step():
     pass
@@ -64,7 +64,7 @@ def page_state(page):
       const txt = (s) => { const e = q(s); return e ? e.textContent.trim() : null; };
       const cs = q('couriers'), os = q('orders');
       return {
-        summary: ['at','accepted','delivered','value'].map(k => txt('summary-' + k)),
+        summary: ['at','accepted','delivered','value','cancelled'].map(k => txt('summary-' + k)),
         courierKids: cs ? [...cs.children].map(e => e.getAttribute('data-testid')) : null,
         orderKids: os ? [...os.children].map(e => e.getAttribute('data-testid')) : null,
       };
@@ -152,7 +152,7 @@ with sync_playwright() as p:
     page.wait_for_timeout(1000)
     summary, couriers, orders = api_state()
     st = page_state(page)
-    want_sum = [str(summary[k]) for k in ("at", "accepted", "delivered", "value")]
+    want_sum = [str(summary[k]) for k in ("at", "accepted", "delivered", "value", "cancelled")]
     check("summary fields exact plain integers", st["summary"] == want_sum, {"page": st["summary"], "api": want_sum})
     check("couriers children are courier rows in courier_id order",
           st["courierKids"] == [f"courier-{c['courier_id']}" for c in couriers],
@@ -182,12 +182,12 @@ with sync_playwright() as p:
             bad.append({"order": o["order_id"], "page": got, "api": want})
     check("order status/courier exact", not bad, bad[:3])
     opts = page.evaluate("""() => [...document.querySelectorAll("[data-testid='orders-status'] option")].map(o => o.value)""")
-    check("orders-status has the five option values",
-          sorted(opts) == sorted(["", "placed", "dispatched", "picked_up", "delivered"]), opts)
+    check("orders-status has the six option values",
+          sorted(opts) == sorted(["", "placed", "dispatched", "picked_up", "delivered", "cancelled"]), opts)
     page.screenshot(path=f"{OUT}/05-open-1440.png", full_page=True)
 
     # ---------------------------------------------------------- filters
-    for status in ("placed", "dispatched", "picked_up", "delivered", ""):
+    for status in ("placed", "dispatched", "picked_up", "delivered", "cancelled", ""):
         page.select_option(T("orders-status"), status)
         page.wait_for_timeout(1200)
         _, _, want_orders = api_state(status)
@@ -210,7 +210,7 @@ with sync_playwright() as p:
     summary, couriers, orders = api_state("dispatched")
     st = page_state(page)
     check("refresh re-reads the day with token kept",
-          st["summary"] == [str(summary[k]) for k in ("at", "accepted", "delivered", "value")], st["summary"])
+          st["summary"] == [str(summary[k]) for k in ("at", "accepted", "delivered", "value", "cancelled")], st["summary"])
     check("refresh keeps the order filter",
           page.eval_on_selector(T("orders-status"), "e => e.value") == "dispatched"
           and st["orderKids"] == [f"order-{o['order_id']}" for o in orders])

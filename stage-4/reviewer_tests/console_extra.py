@@ -11,8 +11,8 @@ sys.path.insert(0, os.path.join(KICKOFF, "challenges/dispatch/test"))
 import world as sim  # noqa: E402
 
 URL, OUT = sys.argv[1].rstrip("/"), sys.argv[2]
-day = sim.make_day(78, orders=800, couriers=30, stage=3)
-w = sim.World(day, sim.Http(URL), 3)
+day = sim.make_day(78, orders=800, couriers=30, stage=4)
+w = sim.World(day, sim.Http(URL), 4)
 while w.result.at < 20000 and w.step():
     pass
 OPS = day["reset"]["ops_token"]
