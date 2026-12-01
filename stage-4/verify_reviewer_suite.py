@@ -40,7 +40,7 @@ try:
     subprocess.run([sys.executable, "-m", "pytest", "-q", "-p", "no:cacheprovider",
                     "reviewer_tests/test_contract.py", "reviewer_tests/test_stage2.py",
                     "reviewer_tests/test_burst.py", "reviewer_tests/test_days.py",
-                    "reviewer_tests/test_stage3.py"],
+                    "reviewer_tests/test_stage3.py", "reviewer_tests/test_stage4.py"],
                    check=True, env=environment)
 finally:
     docker("rm", "-f", name)
