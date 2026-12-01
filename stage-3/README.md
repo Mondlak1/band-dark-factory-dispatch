@@ -20,9 +20,13 @@ is tight or many couriers have shifts. Equal-value insertions prefer a short
 plan, early delivery, or a short approach according to available courier
 count. After a courier reports a stop, its remaining held stops may be
 reordered by a bounded 32-evaluation, 0.02-second local search; the route is
-checked again at publication. The carried Stage 2 exchange was revalidated
-on Stage 3 days and left inactive for Phase 1 because it lost value on small,
-scarce and maximum cases. Travel uses the rate at departure, and dispatches
+checked again at publication. For fleets of 16 to 24 couriers, admission may
+also exchange one undispatched planned order between couriers. That search
+checks at most 104 placements, stops after 0.02 seconds, and keeps the best
+safe insertion if no exchange improves it. Fleets of 31 to 50 couriers use a
+90% admission threshold; fleets of at least 60 use a 75% threshold after
+second 40,000 to fill capacity later in the day. Travel uses the rate at
+departure, and dispatches
 respect shifts and the 1,800-second scheduled-order window. A report whose
 event time precedes the global accepted time can still be accepted; any new
 dispatch in its response uses the global time.

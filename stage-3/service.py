@@ -7,7 +7,10 @@ import json
 from urllib.parse import parse_qs, unquote
 
 from model import ApiError, blocks, fail, integer, location, named, nonempty, reset_state, split, travel, value
-from policy import choose, publish, reoptimize_after_report, stop_location
+from policy import choose, exchange_strategy, publish, reoptimize_after_report, stop_location
+
+
+small_fleet_exchange = exchange_strategy(move_budget=104)
 
 EXPORT_KEYS = {"dispatch-stage-1-v1": b"dispatch-stage-1-export-v1",
                "dispatch-stage-2-v1": b"dispatch-stage-2-export-v1",
@@ -353,7 +356,9 @@ class Service:
                          "courier_id": None, "dispatched_at": None, "picked_up_at": None,
                          "delivered_at": None}
                 working["orders"][order_id] = order
-                choice = choose(working, order_id, at)
+                fleet_size = len(working["couriers"])
+                selector = small_fleet_exchange if 16 <= fleet_size <= 24 else choose
+                choice = selector(working, order_id, at)
                 if choice is None:
                     del working["orders"][order_id]
                     fail("no_capacity", 409)

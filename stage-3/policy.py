@@ -131,7 +131,7 @@ def admission_threshold(state):
     if count <= 30:
         return 75
     if count <= 50:
-        return 95
+        return 90
     if count <= 80:
         return 85
     if count < 160:
@@ -147,6 +147,8 @@ def choose(state, order_id, at, max_evaluations=5000, wall_cutoff_seconds=0.12,
     order = state["orders"][order_id]
     price = order["price"]
     threshold = admission_threshold(state) if threshold_percent is None else threshold_percent
+    if len(state["couriers"]) >= 60 and at >= 40000:
+        threshold = 75
     restaurant = state["restaurants"][order["restaurant_id"]]["location"]
     pickup = {"order_id": order_id, "action": "pickup"}
     dropoff = {"order_id": order_id, "action": "dropoff"}
