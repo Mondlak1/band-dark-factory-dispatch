@@ -1,0 +1,24 @@
+{
+  "workspace": "C:\\BAND-Factory-20261124\\result-v8",
+  "sessions": 6,
+  "models": {
+    "claude-opus-5-5": {
+      "input": 1598,
+      "cache_write": 5372791,
+      "cache_read": 345075515,
+      "output": 425625,
+      "first": "2026-11-30T07:25:57.789Z",
+      "last": "2026-12-01T18:59:28.289Z",
+      "sessions": 1
+    },
+    "gpt-6-sol": {
+      "input": 4864333,
+      "cache_write": 0,
+      "cache_read": 765786112,
+      "output": 1225859,
+      "first": "2026-11-30T07:23:26.440Z",
+      "last": "2026-12-01T19:00:45.445Z",
+      "sessions": 5
+    }
+  }
+}
